@@ -42,3 +42,19 @@ scripts/          generate-keys.ps1 (push keys), make-icons.ps1 (app icons)
 | `npm run dev` | Runs the app at http://localhost:5173 |
 | `npm run build` | Builds the site into `dist/` (Vercel runs the type check, then this) |
 | `npm run typecheck` | Checks the TypeScript code |
+
+## Android app
+
+`android/` is a Capacitor app that opens the live site, plus a native background service
+(`android/app/src/main/java/com/meridian/fieldtrack/`). It shares location about once a minute,
+**Monday–Saturday 9 am–6 pm IST**, only inside **Kannur and Kasaragod**, even with the app closed,
+the screen locked or after a restart. Screen changes go live with the website; only changes under
+`android/` need a new APK.
+
+- **Get the APK:** GitHub → Actions → latest "Android app" run → Artifacts → `Meridian-FieldTrack-APK`.
+  Every push that touches `android/` builds a new one.
+- **Install:** send the APK to the phone (WhatsApp/Drive), open it, allow "Install unknown apps".
+- **First run:** sign in, then follow the checklist on the Today screen: location → "Allow all the time"
+  → notifications → alarms → battery "Unrestricted".
+- Builds are signed with the shared debug key in `android/app/debug.keystore`, so new builds install
+  over old ones. For the Play Store, make a private release key (see `android/keystore.properties.example`).
