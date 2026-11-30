@@ -17,22 +17,32 @@ const KIND_STYLE: Record<string, { icon: IconName; tone: Tone }> = {
   reassigned: { icon: 'users', tone: 'plain' },
   meeting_scheduled: { icon: 'calendar', tone: 'cold' },
   meeting_outcome: { icon: 'calendar', tone: 'cold' },
+  site_update: { icon: 'camera', tone: 'brand' },
+  duty_start: { icon: 'nav', tone: 'good' },
+  duty_end: { icon: 'nav', tone: 'plain' },
 };
 
 function linkFor(a: Activity): string | undefined {
   if (a.meeting_id && MEETING_KINDS.includes(a.kind)) return `/meetings/${a.meeting_id}`;
   if (a.lead_id) return `/leads/${a.lead_id}`;
-  if (a.kind === 'check_in' && a.school_id) return `/leads?school=${a.school_id}&tab=all`;
+  if ((a.kind === 'check_in' || a.kind === 'site_update') && a.school_id) return `/sites/${a.school_id}`;
   return undefined;
 }
 
 function checkInDetail(a: Activity): { text: string; far: boolean } | null {
+  if (a.kind === 'site_update') {
+    const d = a.data as { issue?: string | null; photos?: number; materials?: string | null };
+    if (d.issue) return { text: `Issue: ${d.issue}`, far: true };
+    const parts = [d.photos ? `${d.photos} photo${d.photos === 1 ? '' : 's'}` : null, d.materials ? `needs ${d.materials}` : null];
+    const text = parts.filter(Boolean).join(' · ');
+    return text ? { text, far: false } : null;
+  }
   if (a.kind !== 'check_in') return null;
   const d = a.data as { verified?: boolean | null; distance_m?: number | null; has_photo?: boolean };
   const parts = [
-    d.verified === true ? `At the school · ${formatDistance(d.distance_m)}` : null,
-    d.verified === false ? `Far from the school · ${formatDistance(d.distance_m)}` : null,
-    d.verified == null ? 'Saved the school location' : null,
+    d.verified === true ? `At the site · ${formatDistance(d.distance_m)}` : null,
+    d.verified === false ? `Far from the site · ${formatDistance(d.distance_m)}` : null,
+    d.verified == null ? 'Saved the site location' : null,
     d.has_photo ? 'photo' : 'no photo',
   ];
   return { text: parts.filter(Boolean).join(' · '), far: d.verified === false };

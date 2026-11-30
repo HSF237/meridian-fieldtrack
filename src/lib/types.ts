@@ -152,3 +152,52 @@ export interface DashboardSummary {
     school_id: string;
   }[];
 }
+
+export type SiteStage = 'planning' | 'foundation' | 'structure' | 'roofing' | 'plastering' | 'finishing' | 'handover';
+
+/** A construction site (stored in the `schools` table: `board` is the site type, `students` the area in sq ft). */
+export interface Site {
+  id: string;
+  name: string;
+  board: string | null;
+  students: number | null;
+  address: string | null;
+  district: string | null;
+  phone: string | null;
+  lat: number | null;
+  lng: number | null;
+  owner_id: string | null;
+  status: 'prospect' | 'lead' | 'client';
+  created_at: string;
+}
+
+export interface SiteUpdate {
+  id: string;
+  site_id: string;
+  staff_id: string;
+  stage: SiteStage;
+  progress: number;
+  workers: number | null;
+  materials: string | null;
+  issue: string | null;
+  note: string | null;
+  photos: string[];
+  lat: number | null;
+  lng: number | null;
+  created_at: string;
+}
+
+export interface SiteUpdateWithRefs extends SiteUpdate {
+  site: { id: string; name: string; district: string | null } | null;
+  staff: { full_name: string } | null;
+}
+
+export interface StaffLocation {
+  staff_id: string;
+  lat: number | null;
+  lng: number | null;
+  accuracy_m: number | null;
+  on_duty: boolean;
+  duty_started_at: string | null;
+  updated_at: string;
+}

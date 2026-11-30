@@ -43,7 +43,7 @@ export default function LeadForm() {
   const [loadingSchool, setLoadingSchool] = useState(Boolean(schoolParam));
   const [form, setForm] = useState<FormState>({
     contact_name: '',
-    contact_role: 'Principal',
+    contact_role: 'Owner',
     contact_phone: '',
     contact_email: '',
     interest: 'warm',
@@ -152,11 +152,11 @@ export default function LeadForm() {
 
       {!school ? (
         <Card className="space-y-3">
-          <p className="font-bold">Which school?</p>
+          <p className="font-bold">Which site?</p>
           <SchoolSearch onPick={setSchool} />
-          <Notice>New school? Check in at the school first; that adds it with its location.</Notice>
+          <Notice>New site? Check in at the site first; that adds it with its location.</Notice>
           <LinkButton to="/check-in" variant="secondary" full>
-            Check in at a school
+            Check in at a site
           </LinkButton>
         </Card>
       ) : (
@@ -253,11 +253,11 @@ export default function LeadForm() {
           </div>
 
           <div className="card space-y-4" style={rise(2)}>
-            <Field label="Programs they want" group hint="Placeholder list: swap in Meridian's real programs.">
+            <Field label="Project type" group>
               <ChipPicker options={PROGRAMS} value={form.programs} onChange={(v) => set('programs', v)} />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Expected value (₹)">
+              <Field label="Project value (₹)">
                 <input
                   className={inputClass}
                   inputMode="numeric"

@@ -10,6 +10,7 @@ import { Chip } from '../components/Badges';
 import Icon from '../components/Icon';
 import { rise } from '../components/Motion';
 import { useNotifications } from '../components/NotificationBell';
+import DutyCard from '../components/DutyCard';
 import { Button, ErrorBox, Field, Notice, PageHeader, Spinner, Tile, errorMessage, inputClass } from '../components/ui';
 
 type PushState = 'checking' | 'unsupported' | 'blocked' | 'off' | 'on';
@@ -140,6 +141,12 @@ export default function Me() {
             <p className="small muted mt-1.5 truncate">{me.email}</p>
           </div>
         </div>
+
+        {me.role !== 'ceo' && (
+          <div className="mt-3">
+            <DutyCard style={rise(1)} />
+          </div>
+        )}
 
         <div className="list mt-3" style={rise(1)}>
           <button type="button" className="row" onClick={() => void togglePush()} disabled={!canToggle}>

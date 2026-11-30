@@ -21,6 +21,10 @@ import Feed from './pages/Feed';
 import Team from './pages/Team';
 import Notifications from './pages/Notifications';
 import Me from './pages/Me';
+import Sites from './pages/Sites';
+import SiteDetail from './pages/SiteDetail';
+import SiteUpdateForm from './pages/SiteUpdateForm';
+import LiveMap from './pages/LiveMap';
 
 function Protected({ children }: { children: ReactNode }) {
   const { session, profile, loading, signOut } = useAuth();
@@ -89,6 +93,10 @@ export default function App() {
             <Route path="team" element={<Team />} />
             <Route path="notifications" element={<Notifications />} />
             <Route path="me" element={<Me />} />
+            <Route path="sites" element={<Sites />} />
+            <Route path="sites/:id" element={<SiteDetail />} />
+            <Route path="updates/new" element={<SiteUpdateForm />} />
+            <Route path="live" element={<LiveMap />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

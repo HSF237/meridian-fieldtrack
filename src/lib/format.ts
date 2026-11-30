@@ -3,8 +3,8 @@ import type { Interest, InviteStatus, MeetingStatus, MeetingType, Role, Stage } 
 // ---------- Labels ----------
 export const STAGES: { value: Stage; label: string }[] = [
   { value: 'new', label: 'New lead' },
-  { value: 'met', label: 'Meeting or demo done' },
-  { value: 'proposal', label: 'Proposal sent' },
+  { value: 'met', label: 'Site visit done' },
+  { value: 'proposal', label: 'Quotation sent' },
   { value: 'negotiation', label: 'Negotiation' },
   { value: 'won', label: 'Won' },
   { value: 'lost', label: 'Lost' },
@@ -17,9 +17,9 @@ export function stageLabel(stage: Stage): string {
 export const INTEREST_LABEL: Record<Interest, string> = { hot: 'Hot', warm: 'Warm', cold: 'Cold' };
 
 export const MEETING_TYPES: { value: MeetingType; label: string }[] = [
-  { value: 'demo', label: 'Demo' },
-  { value: 'principal', label: 'Principal meeting' },
-  { value: 'management', label: 'Management meeting' },
+  { value: 'demo', label: 'Site visit' },
+  { value: 'principal', label: 'Client meeting' },
+  { value: 'management', label: 'Office meeting' },
   { value: 'follow_up_call', label: 'Follow-up call' },
   { value: 'signing', label: 'Agreement signing' },
   { value: 'other', label: 'Other' },

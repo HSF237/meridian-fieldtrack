@@ -208,8 +208,8 @@ export default function LeadDetail() {
         tone: v.verified === false ? 'warn' : v.verified ? 'good' : 'plain',
         title: `${v.staff?.full_name ?? 'Someone'} checked in`,
         detail: [
-          v.verified === true ? `At the school · ${formatDistance(v.distance_m)}` : null,
-          v.verified === false ? `Far from the school · ${formatDistance(v.distance_m)}` : null,
+          v.verified === true ? `At the site · ${formatDistance(v.distance_m)}` : null,
+          v.verified === false ? `Far from the site · ${formatDistance(v.distance_m)}` : null,
           v.note,
         ]
           .filter(Boolean)
@@ -254,7 +254,7 @@ export default function LeadDetail() {
               <div className="flex items-center gap-3">
                 <Tile icon="school" tone={lead.interest} className="lg" />
                 <div className="min-w-0 flex-1">
-                  <h3 className="truncate">{lead.school?.name ?? 'School'}</h3>
+                  <h3 className="truncate">{lead.school?.name ?? 'Site'}</h3>
                   <p className="small muted truncate">
                     {[lead.school?.district, lead.owner ? lead.owner.full_name : null].filter(Boolean).join(' · ')}
                   </p>
@@ -533,11 +533,11 @@ function EditPanel({ lead, busy, onSave }: { lead: LeadWithRefs; busy: boolean; 
           <input className={inputClass} type="email" value={f.contact_email} onChange={(e) => setF({ ...f, contact_email: e.target.value })} />
         </Field>
       </div>
-      <Field label="Programs" group>
+      <Field label="Project type" group>
         <ChipPicker options={PROGRAMS} value={f.programs} onChange={(v) => setF({ ...f, programs: v })} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Expected value (₹)">
+        <Field label="Project value (₹)">
           <input
             className={inputClass}
             inputMode="numeric"
@@ -593,7 +593,7 @@ function OwnerPanel({
   const [owner, setOwner] = useState(lead.owner_id);
   return (
     <>
-      <Field label="Give this lead (and its school) to">
+      <Field label="Give this lead (and its site) to">
         <select className={inputClass} value={owner} onChange={(e) => setOwner(e.target.value)}>
           {people.map((p) => (
             <option key={p.id} value={p.id}>

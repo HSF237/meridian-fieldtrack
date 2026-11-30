@@ -5,6 +5,7 @@ import { ROLE_LABEL, isManagerRole } from '../lib/format';
 import Avatar from './Avatar';
 import Icon, { type IconName } from './Icon';
 import { NotificationsProvider, useNotifications } from './NotificationBell';
+import { DutyProvider, useDuty } from '../lib/duty';
 
 interface TabItem {
   to: string;
@@ -16,14 +17,16 @@ interface TabItem {
 
 function slotFor(path: string): number {
   if (path.startsWith('/leads')) return 1;
-  if (path.startsWith('/meetings')) return 3;
+  if (path.startsWith('/sites') || path.startsWith('/updates')) return 3;
+  if (path.startsWith('/meetings')) return -1;
   if (path.startsWith('/me') || path.startsWith('/team')) return 4;
   return 0;
 }
 
 /** How wide a screen gets on a desktop. Lists and the dashboard use the room; forms stay readable. */
 function widthFor(path: string): string {
-  if (path === '/' || path === '/leads' || path === '/meetings') return 'w-wide';
+  if (path === '/' || path === '/leads' || path === '/meetings' || path === '/sites' || path === '/live') return 'w-wide';
+  if (/^\/sites\/[^/]+$/.test(path)) return 'w-mid';
   if (/^\/(leads|meetings)\/[^/]+$/.test(path) && !path.endsWith('/new')) return 'w-wide';
   if (path === '/feed' || path === '/notifications' || path === '/team') return 'w-mid';
   return 'w-narrow';
@@ -44,7 +47,7 @@ function QuickSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
               <Icon name="pin" className="h-[22px] w-[22px]" />
             </span>
             <span>
-              <b>Check in at a school</b>
+              <b>Check in at a site</b>
               <small>GPS and a photo, about 20 seconds</small>
             </span>
           </Link>
@@ -55,6 +58,15 @@ function QuickSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
             <span>
               <b>Mark a new lead</b>
               <small>Your head is alerted straight away</small>
+            </span>
+          </Link>
+          <Link to="/updates/new" className="big-action" tabIndex={tab} onClick={onClose}>
+            <span className="tile good">
+              <Icon name="camera" className="h-[22px] w-[22px]" />
+            </span>
+            <span>
+              <b>Post a site update</b>
+              <small>Stage, % done, photos and any issue</small>
             </span>
           </Link>
           <Link to="/meetings/new" className="big-action" tabIndex={tab} onClick={onClose}>
@@ -84,14 +96,19 @@ interface NavItem {
 function SideNav({ path }: { path: string }) {
   const me = useMe();
   const { unread } = useNotifications();
+  const duty = useDuty();
   const manager = isManagerRole(me.role);
 
   const items: NavItem[] = [
     { to: '/', label: me.role === 'ceo' ? 'CEO dashboard' : manager ? 'Home' : 'Today', icon: 'home', match: (p) => p === '/' },
+    { to: '/sites', label: 'Sites', icon: 'school', match: (p) => p.startsWith('/sites') || p.startsWith('/updates') },
     { to: '/leads', label: 'Leads', icon: 'list', match: (p) => p.startsWith('/leads') },
     { to: '/meetings', label: 'Meetings', icon: 'calendar', match: (p) => p.startsWith('/meetings') },
     ...(manager
-      ? [{ to: '/feed', label: 'Live feed', icon: 'activity' as IconName, match: (p: string) => p.startsWith('/feed') }]
+      ? [
+          { to: '/live', label: 'Live map', icon: 'map' as IconName, match: (p: string) => p.startsWith('/live') },
+          { to: '/feed', label: 'Live feed', icon: 'activity' as IconName, match: (p: string) => p.startsWith('/feed') },
+        ]
       : []),
     {
       to: '/notifications',
@@ -122,7 +139,7 @@ function SideNav({ path }: { path: string }) {
       <div className="snav-quick">
         <Link to="/check-in" className="snav-cta">
           <Icon name="pin" className="h-[18px] w-[18px]" />
-          Check in at a school
+          Check in at a site
         </Link>
         <div className="snav-quick-row">
           <Link to="/leads/new" className="snav-mini">
@@ -158,7 +175,10 @@ function SideNav({ path }: { path: string }) {
         <Avatar name={me.full_name} size="sm" />
         <span className="min-w-0 flex-1">
           <b>{me.full_name || 'Me'}</b>
-          <small>{ROLE_LABEL[me.role]}</small>
+          <small>
+            {ROLE_LABEL[me.role]}
+            {duty.onDuty ? ' · On duty' : ''}
+          </small>
         </span>
         <Icon name="chevron-right" className="h-4 w-4 shrink-0 opacity-60" />
       </Link>
@@ -175,7 +195,7 @@ export default function Layout() {
   const tabs: TabItem[] = [
     { to: '/', label: isManagerRole(me.role) ? 'Home' : 'Today', icon: 'home', slot: 0 },
     { to: '/leads', label: 'Leads', icon: 'list', slot: 1 },
-    { to: '/meetings', label: 'Meetings', icon: 'calendar', slot: 3 },
+    { to: '/sites', label: 'Sites', icon: 'school', slot: 3 },
     { to: '/me', label: 'Me', icon: 'user', slot: 4 },
   ];
 
@@ -206,6 +226,7 @@ export default function Layout() {
 
   return (
     <NotificationsProvider>
+      <DutyProvider userId={me.id}>
       <SideNav path={location.pathname} />
 
       <main className="app-main">
@@ -217,7 +238,7 @@ export default function Layout() {
 
       <nav className="tabbar" aria-label="Main">
         <div className="tabbar-inner">
-          <span className="tab-ind" style={{ transform: `translateX(${active * 100}%)` }} aria-hidden="true">
+          <span className="tab-ind" style={{ transform: `translateX(${Math.max(active, 0) * 100}%)`, opacity: active < 0 ? 0 : 1 }} aria-hidden="true">
             <i />
           </span>
           {tabs.slice(0, 2).map(tabLink)}
@@ -237,6 +258,7 @@ export default function Layout() {
       </nav>
 
       <QuickSheet open={sheetOpen} onClose={() => setSheetOpen(false)} />
+      </DutyProvider>
     </NotificationsProvider>
   );
 }

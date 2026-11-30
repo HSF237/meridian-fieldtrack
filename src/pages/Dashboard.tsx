@@ -4,9 +4,12 @@ import { rows, supabase } from '../lib/supabase';
 import { useMe } from '../auth/AuthProvider';
 import { firstName, formatMoney, formatMoneyShort, formatTime, greeting, longDate, stageLabel } from '../lib/format';
 import { formatDistance } from '../lib/geo';
-import type { Activity, DashboardSummary, Stage } from '../lib/types';
+import type { Activity, DashboardSummary, SiteUpdateWithRefs, Stage } from '../lib/types';
 import { useWide } from '../lib/useWide';
 import ActivityRow from '../components/ActivityRow';
+import SiteUpdateCard, { SITE_UPDATE_SELECT } from '../components/SiteUpdateCard';
+import Icon from '../components/Icon';
+import { usePhotoUrls } from '../lib/photos';
 import Avatar from '../components/Avatar';
 import { Chip } from '../components/Badges';
 import CheckinMap, { type MapPoint } from '../components/CheckinMap';
@@ -33,12 +36,18 @@ export default function Dashboard({ ceo = false }: { ceo?: boolean }) {
   const [live, setLive] = useState<LiveItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const [siteUpdates, setSiteUpdates] = useState<SiteUpdateWithRefs[]>([]);
+  const [onDuty, setOnDuty] = useState(0);
 
   const load = useCallback(async () => {
-    const [result, feed] = await Promise.all([
+    const [result, feed, updates, duty] = await Promise.all([
       supabase.rpc('dashboard_summary'),
       supabase.from('activity').select('*').order('created_at', { ascending: false }).limit(LIVE_KEEP),
+      supabase.from('site_updates').select(SITE_UPDATE_SELECT).order('created_at', { ascending: false }).limit(4),
+      supabase.from('staff_locations').select('staff_id', { count: 'exact', head: true }).eq('on_duty', true),
     ]);
+    setSiteUpdates(rows<SiteUpdateWithRefs>(updates.data));
+    setOnDuty(duty.count ?? 0);
     if (result.error) {
       setError(result.error.message);
       return;
@@ -83,6 +92,7 @@ export default function Dashboard({ ceo = false }: { ceo?: boolean }) {
     [summary],
   );
 
+  const updatePhotos = usePhotoUrls(siteUpdates.flatMap((u) => u.photos.slice(0, 3)));
   const pipeline = summary?.pipeline ?? [];
   const openRows = OPEN_STAGES.map((stage) => pipeline.find((p) => p.stage === stage) ?? { stage, count: 0, value: 0 });
   const maxCount = Math.max(1, ...openRows.map((r) => r.count));
@@ -161,9 +171,36 @@ export default function Dashboard({ ceo = false }: { ceo?: boolean }) {
 
           {ceo && <CeoDesk summary={summary} refreshKey={updatedAt} />}
 
+          <div className="cols">
+            <Section title="Latest from sites" action={<Link to="/sites">All sites</Link>}>
+              {siteUpdates.length === 0 ? (
+                <Empty title="No site updates yet" icon="camera">
+                  Staff post them from a site with stage, % done and photos.
+                </Empty>
+              ) : (
+                <div className="grid gap-3">
+                  {siteUpdates.map((u) => (
+                    <SiteUpdateCard key={u.id} u={{ ...u, photos: u.photos.slice(0, 3) }} urls={updatePhotos} showSite />
+                  ))}
+                </div>
+              )}
+            </Section>
+
+            <Section title="Staff on duty" action={<Link to="/live">Live map</Link>}>
+              <Link to="/live" className="card flex items-center gap-3">
+                <span className={`duty-dot ${onDuty ? 'on' : ''}`} aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <b className="block">{onDuty} on duty now</b>
+                  <span className="small muted">See where everyone is and today&apos;s routes</span>
+                </span>
+                <Icon name="map" className="h-5 w-5" />
+              </Link>
+            </Section>
+          </div>
+
           {/* On a desktop: map and pipeline on the left, live activity and the team on the right. */}
           <div className="cols">
-            <Section title="Where the team is" action={<Link to="/feed">Live feed</Link>}>
+            <Section title="Today's check-ins" action={<Link to="/live">Live map</Link>}>
               {points.length === 0 ? (
                 <Empty title="No check-ins yet today" icon="pin" />
               ) : (
@@ -172,16 +209,16 @@ export default function Dashboard({ ceo = false }: { ceo?: boolean }) {
                   <div className="legend">
                     <span>
                       <i style={{ background: 'var(--brand)' }} />
-                      At the school
+                      At the site
                     </span>
                     <span>
                       <i style={{ background: 'var(--warn)' }} />
-                      Far from the school
+                      Far from the site
                     </span>
                   </div>
                   <div className="mt-2">
                     {summary.checkins.slice(0, 8).map((c) => (
-                      <Link key={c.id} to={`/leads?school=${c.school_id}&tab=all`} className="row" style={{ padding: '10px 0' }}>
+                      <Link key={c.id} to={`/sites/${c.school_id}`} className="row" style={{ padding: '10px 0' }}>
                         <span className="small w-16 shrink-0 font-bold tabular-nums" style={{ color: 'var(--ink-2)' }}>
                           {formatTime(c.at)}
                         </span>

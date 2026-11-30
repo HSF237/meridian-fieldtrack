@@ -22,6 +22,7 @@ import Icon from '../components/Icon';
 import { CountUp, rise } from '../components/Motion';
 import NotificationBell, { useNotifications } from '../components/NotificationBell';
 import { Button, Empty, ErrorBox, LinkButton, Loading, Section, Tile } from '../components/ui';
+import DutyCard from '../components/DutyCard';
 
 interface MeetingRow {
   status: InviteStatus;
@@ -216,15 +217,16 @@ export default function Today() {
       </div>
 
       <div className="overlap next-grid rise">
+        <DutyCard style={rise(0)} />
         {next ? (
           <NextUp row={next} />
         ) : (
           <div className="card" style={rise(0)}>
             <h3>Nothing else on your calendar today</h3>
-            <p className="small muted mt-1">A good time to visit a school nearby.</p>
+            <p className="small muted mt-1">A good time to visit a site nearby.</p>
             <LinkButton to="/check-in" full className="mt-4">
               <Icon name="pin" />
-              Check in at a school
+              Check in at a site
             </LinkButton>
           </div>
         )}

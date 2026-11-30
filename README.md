@@ -1,6 +1,6 @@
 # FieldTrack · Meridian
 
-A phone-first web app for the Meridian field team. Staff check in at schools with GPS and a photo, mark leads on the spot, and schedule meetings. The CEO and heads get live alerts and a dashboard. It runs on free plans: Supabase, Vercel and Web Push.
+A phone-first web app for Meridian's construction field team. Staff check in at sites with GPS and a photo, post progress updates (stage, % done, photos, workers, materials, issues), mark new client enquiries as leads, and schedule meetings. While on duty, their live location shows on the CEO's map. The CEO and heads get live alerts and a dashboard. It runs on free plans: Supabase, Vercel and Web Push.
 
 **Live:** https://meridian-fieldtrack.vercel.app (rebuilds on every push to `main`)
 
@@ -9,7 +9,9 @@ A phone-first web app for the Meridian field team. Staff check in at schools wit
 ## What is in this first version (phase 1)
 
 - **Sign-in and roles.** Field staff, heads, the CEO and admins each see their own scope, enforced in the database.
-- **Check-in.** GPS check-in with a photo, a "within 200 m of the school" check, and duplicate-school detection.
+- **Check-in.** GPS check-in with a photo, a "within 200 m of the site" check, and duplicate-site detection.
+- **Site updates.** Stage (planning → handover), % done, up to 6 photos, workers on site, materials needed and issues. An issue alerts the CEO straight away; each site has a progress timeline.
+- **Live map.** Staff tap Start duty; while FieldTrack is open their location is sent about once a minute. The CEO and heads see everyone on a map with last-seen times and today's route. Duty closes itself at 9 pm.
 - **Leads.** Contact, interest (hot/warm/cold), programs, value, pipeline stage and a required next step.
 - **Live feed and alerts.** Every new lead alerts the staff member's head, and hot leads also alert the CEO. Wins go to the whole team.
 - **Meetings.** Invites with accept/decline, reminders the evening before, 1 hour before and 15 minutes before, plus a "How did it go?" prompt afterwards.
@@ -27,7 +29,8 @@ src/
 public/           service worker (push alerts), manifest, icons
 supabase/
   migrations/     001_schema.sql (tables, access rules, triggers), 002_lock_down_functions.sql,
-                  003_jobs.sql (push + timers), 004_log_cleanup.sql (trims the jobs log)
+                  003_jobs.sql (push + timers), 004_log_cleanup.sql (trims the jobs log),
+                  005_construction.sql (site updates, live location)
   functions/      push-dispatch (sends alerts), create-user (adds team members)
 scripts/          generate-keys.ps1 (push keys), make-icons.ps1 (app icons)
 ```

@@ -47,7 +47,7 @@ export default function Login() {
           <path d="M32 11c-8.6 0-15.5 6.7-15.5 15.1C16.5 37.4 32 53 32 53s15.5-15.6 15.5-26.9C47.5 17.7 40.6 11 32 11z" fill="#fff" />
           <circle cx="32" cy="26.5" r="6.2" fill="#2d5bff" />
         </svg>
-        <h1>Every school visit, live.</h1>
+        <h1>Every site visit, live.</h1>
         <p>FieldTrack for the Meridian team.</p>
         {/* Desktop only: the wide screen has room to say what the app does. */}
         <ul className="login-points rise">
@@ -55,7 +55,7 @@ export default function Login() {
             <span className="tile">
               <Icon name="pin" className="h-[18px] w-[18px]" />
             </span>
-            Check in at schools with GPS and a photo
+            Check in at sites with GPS and a photo
           </li>
           <li style={rise(1)}>
             <span className="tile">

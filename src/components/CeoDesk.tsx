@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { rows, supabase } from '../lib/supabase';
 import { useMe } from '../auth/AuthProvider';
 import { CEO_SALUTATION } from '../lib/config';
-import { dayLabel, dueLabel, formatMoney, formatTime, isOverdue, meetingTypeLabel, startOfMonth } from '../lib/format';
+import { dayLabel, dueLabel, formatMoney, formatTime, isOverdue, meetingTypeLabel, startOfMonth, timeAgo } from '../lib/format';
 import type { DashboardSummary, Interest, MeetingType, Stage } from '../lib/types';
 import Avatar from './Avatar';
 import { Chip, InterestBadge, StageBadge } from './Badges';
@@ -65,6 +65,7 @@ export default function CeoDesk({ summary, refreshKey }: { summary: DashboardSum
   const [today, setToday] = useState<DeskMeeting[]>([]);
   const [hot, setHot] = useState<DeskLead[]>([]);
   const [wins, setWins] = useState<WonLead[]>([]);
+  const [issues, setIssues] = useState<{ id: string; site_id: string; issue: string; created_at: string; site: { name: string } | null; staff: { full_name: string } | null }[]>([]);
 
   useEffect(() => {
     let alive = true;
@@ -101,13 +102,21 @@ export default function CeoDesk({ summary, refreshKey }: { summary: DashboardSum
         .gte('won_at', startOfMonth().toISOString())
         .order('won_at', { ascending: false })
         .limit(5),
-    ]).then(([inv, tod, hotLeads, won]) => {
+      supabase
+        .from('site_updates')
+        .select('id, site_id, issue, created_at, site:schools(name), staff:profiles!site_updates_staff_id_fkey(full_name)')
+        .not('issue', 'is', null)
+        .gte('created_at', new Date(Date.now() - 3 * 86400000).toISOString())
+        .order('created_at', { ascending: false })
+        .limit(5),
+    ]).then(([inv, tod, hotLeads, won, iss]) => {
       if (!alive) return;
       const byTime = (a: DeskMeeting, b: DeskMeeting) => a.starts_at.localeCompare(b.starts_at);
       setInvites(rows<{ meeting: DeskMeeting }>(inv.data).map((r) => r.meeting).sort(byTime));
       setToday(rows<{ meeting: DeskMeeting }>(tod.data).map((r) => r.meeting).sort(byTime));
       setHot(rows<DeskLead>(hotLeads.data));
       setWins(rows<WonLead>(won.data));
+      setIssues(rows<(typeof issues)[number]>(iss.data));
     });
     return () => {
       alive = false;
@@ -120,7 +129,7 @@ export default function CeoDesk({ summary, refreshKey }: { summary: DashboardSum
     .slice(0, 5);
   const { overdue } = ceoFigures(summary);
   const quiet = summary.staff.filter((s) => s.role === 'staff' && s.visits_today === 0).length;
-  const attention = invites.length + (overdue > 0 ? 1 : 0) + (quiet > 0 ? 1 : 0);
+  const attention = issues.length + invites.length + (overdue > 0 ? 1 : 0) + (quiet > 0 ? 1 : 0);
 
   return (
     <div className="cols">
@@ -129,6 +138,19 @@ export default function CeoDesk({ summary, refreshKey }: { summary: DashboardSum
         action={attention > 0 ? <Chip tone="hot">{attention}</Chip> : <Chip tone="good" dot>All clear</Chip>}
       >
         <div className="list rise">
+          {issues.map((u, i) => (
+            <Link key={u.id} to={`/sites/${u.site_id}`} className="row" style={rise(i)}>
+              <span className="row-body">
+                <span className="row-title block">Issue at {u.site?.name ?? 'a site'}</span>
+                <span className="row-sub block">
+                  {u.issue} · {u.staff?.full_name ?? 'Staff'}, {timeAgo(u.created_at)}
+                </span>
+              </span>
+              <Chip tone="hot" dot>
+                Issue
+              </Chip>
+            </Link>
+          ))}
           {invites.map((m, i) => (
             <Link key={m.id} to={`/meetings/${m.id}`} className="row" style={rise(i)}>
               <span className="row-body">
@@ -160,7 +182,7 @@ export default function CeoDesk({ summary, refreshKey }: { summary: DashboardSum
                 <span className="row-title block">
                   {quiet} staff with no visit yet today
                 </span>
-                <span className="row-sub block">See who has not checked in at a school</span>
+                <span className="row-sub block">See who has not checked in at a site</span>
               </span>
               <Chip tone="warn" dot>
                 Team
@@ -253,7 +275,7 @@ export default function CeoDesk({ summary, refreshKey }: { summary: DashboardSum
             {wins.map((w) => (
               <Link key={w.id} to={`/leads/${w.id}`} className="row">
                 <span className="row-body">
-                  <span className="row-title block">Won · {w.school?.name ?? 'School'}</span>
+                  <span className="row-title block">Won · {w.school?.name ?? 'Site'}</span>
                   <span className="row-sub block">
                     {w.owner?.full_name ?? '—'}
                     {w.won_at ? ` · ${dayLabel(w.won_at)}` : ''}

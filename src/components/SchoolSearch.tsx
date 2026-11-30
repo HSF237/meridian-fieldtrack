@@ -71,7 +71,7 @@ export function SchoolRow({
 export default function SchoolSearch({
   origin,
   onPick,
-  placeholder = 'Search schools by name',
+  placeholder = 'Search sites by name',
 }: {
   origin?: { lat: number; lng: number } | null;
   onPick: (school: SchoolHit) => void;
@@ -115,7 +115,7 @@ export default function SchoolSearch({
       {query.trim().length >= 2 && !busy && (
         <div className="list mt-2">
           {hits.length === 0 ? (
-            <p className="small muted px-4 py-3">No school matches “{query.trim()}”.</p>
+            <p className="small muted px-4 py-3">No site matches “{query.trim()}”.</p>
           ) : (
             hits.map((s) => <SchoolRow key={s.id} school={s} onPick={() => onPick(s)} />)
           )}

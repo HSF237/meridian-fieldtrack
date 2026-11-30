@@ -103,7 +103,7 @@ export default function Leads() {
 
       <div className="tools">
         <div className="mb-3 lg:mb-0">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search schools" />
+          <SearchInput value={search} onChange={setSearch} placeholder="Search sites" />
         </div>
         <Tabs value={tab} onChange={setTab} options={TABS} />
       </div>
@@ -136,7 +136,7 @@ export default function Leads() {
       {schoolFilter && (
         <div className="mb-3">
           <Notice>
-            Showing one school.{' '}
+            Showing one site.{' '}
             <button
               type="button"
               className="font-bold underline"
@@ -159,7 +159,7 @@ export default function Leads() {
         <Loading />
       ) : leads.length === 0 ? (
         <Empty title={tab === 'overdue' ? 'Nothing is overdue' : 'No leads here'}>
-          {tab === 'overdue' ? 'Every follow-up is on time.' : 'Mark a lead after a school visit.'}
+          {tab === 'overdue' ? 'Every follow-up is on time.' : 'Mark a lead after a site visit.'}
         </Empty>
       ) : (
         <div className="list rise">

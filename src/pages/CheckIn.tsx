@@ -4,7 +4,7 @@ import { rows, supabase } from '../lib/supabase';
 import { useMe } from '../auth/AuthProvider';
 import { formatDistance, geoErrorMessage, getPosition, type Position } from '../lib/geo';
 import { compressImage } from '../lib/image';
-import { BOARDS, CHECKIN_PHOTO_REQUIRED, CHECKIN_RADIUS_M } from '../lib/config';
+import { CHECKIN_PHOTO_REQUIRED, CHECKIN_RADIUS_M, SITE_TYPES } from '../lib/config';
 import { isManagerRole } from '../lib/format';
 import type { DuplicateSchool, SchoolHit } from '../lib/types';
 import { Chip } from '../components/Badges';
@@ -127,7 +127,7 @@ export default function CheckIn() {
 
   async function continueNewSchool() {
     if (draft.name.trim().length < 2) {
-      setError('Enter the school name.');
+      setError('Enter the site name.');
       return;
     }
     setBusy(true);
@@ -165,7 +165,7 @@ export default function CheckIn() {
   async function submit() {
     if (!pos || !school) return;
     if (CHECKIN_PHOTO_REQUIRED && !photo) {
-      setError('Take a photo of the school or the visiting card first.');
+      setError('Take a photo of the site or the visiting card first.');
       return;
     }
     setBusy(true);
@@ -286,24 +286,28 @@ export default function CheckIn() {
           <div className="mt-3">
             {result.verified === true && (
               <Chip tone="good" dot>
-                {formatDistance(result.meters)} from the school · Verified
+                {formatDistance(result.meters)} from the site · Verified
               </Chip>
             )}
             {result.verified === false && (
               <Chip tone="warn" dot>
-                {formatDistance(result.meters)} away · Far from the school
+                {formatDistance(result.meters)} away · Far from the site
               </Chip>
             )}
             {result.verified === null && (
               <Chip tone="brand" dot>
-                School location saved
+                Site location saved
               </Chip>
             )}
           </div>
           <p className="small muted mt-3.5">Your head sees this in the live feed now.</p>
           <div className="mt-6 grid gap-2.5">
+            <Button full onClick={() => navigate(`/updates/new?site=${result.schoolId}`)}>
+              <Icon name="camera" />
+              Post a site update
+            </Button>
             {result.canMarkLead && (
-              <Button full onClick={() => navigate(`/leads/new?school=${result.schoolId}`)}>
+              <Button full variant="secondary" onClick={() => navigate(`/leads/new?school=${result.schoolId}`)}>
                 <Icon name="plus" />
                 Mark a lead
               </Button>
@@ -323,7 +327,7 @@ export default function CheckIn() {
     return (
       <>
         <PageHeader
-          title="Add a school"
+          title="Add a site"
           actions={
             <Button variant="ghost" size="sm" onClick={() => setStep('pick')}>
               Cancel
@@ -332,21 +336,21 @@ export default function CheckIn() {
         />
         <Progress step={1} />
         <Card className="space-y-4">
-          <Field label="School name" required>
+          <Field label="Site name" required hint="Client name + place, e.g. Rahman villa, Payyanur">
             <input className={inputClass} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} autoFocus />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Board">
+            <Field label="Site type">
               <select className={inputClass} value={draft.board} onChange={(e) => setDraft({ ...draft, board: e.target.value })}>
                 <option value="">Not sure</option>
-                {BOARDS.map((b) => (
+                {SITE_TYPES.map((b) => (
                   <option key={b} value={b}>
                     {b}
                   </option>
                 ))}
               </select>
             </Field>
-            <Field label="Students">
+            <Field label="Plot / built area (sq ft)">
               <input
                 className={inputClass}
                 inputMode="numeric"
@@ -361,14 +365,14 @@ export default function CheckIn() {
           <Field label="Address">
             <input className={inputClass} value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} />
           </Field>
-          <Field label="School phone">
+          <Field label="Client phone">
             <input className={inputClass} type="tel" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
           </Field>
-          <p className="small muted">The school&apos;s location is set to where you are standing ({accuracyLabel}).</p>
+          <p className="small muted">The site&apos;s location is set to where you are standing ({accuracyLabel}).</p>
 
           {dupes && (
             <div className="space-y-2.5">
-              <Notice tone="warning">This school may already be in FieldTrack. Is it one of these?</Notice>
+              <Notice tone="warning">This site may already be in FieldTrack. Is it one of these?</Notice>
               <div className="list">
                 {dupes.map((d) => {
                   const hit: SchoolHit = {
@@ -390,7 +394,7 @@ export default function CheckIn() {
                 })}
               </div>
               <Button variant="secondary" full onClick={acceptNewSchool}>
-                No, it is a different school
+                No, it is a different site
               </Button>
             </div>
           )}
@@ -422,7 +426,7 @@ export default function CheckIn() {
                 setError(null);
               }}
             >
-              {isNew ? 'Edit school' : 'Change'}
+              {isNew ? 'Edit site' : 'Change'}
             </Button>
           }
         />
@@ -433,7 +437,7 @@ export default function CheckIn() {
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold">{school.name}</p>
               <p className="small muted">
-                {isNew ? 'New school' : school.district || ''}
+                {isNew ? 'New site' : school.district || ''}
                 {!isNew && school.meters != null ? ` · ${formatDistance(school.meters)} away` : ''}
               </p>
             </div>
@@ -444,7 +448,7 @@ export default function CheckIn() {
                 </Chip>
               ) : (
                 <Chip tone="good" dot>
-                  At the school
+                  At the site
                 </Chip>
               ))}
           </div>
@@ -460,7 +464,7 @@ export default function CheckIn() {
           {ownedByOther && (
             <div className="mt-3" style={rise(1)}>
               <Notice>
-                This school is with {school.owner_name || 'another staff member'}. Your visit is logged; to work it as a
+                This site is with {school.owner_name || 'another staff member'}. Your visit is logged; to work it as a
                 lead, ask your head to reassign it.
               </Notice>
             </div>
@@ -469,7 +473,7 @@ export default function CheckIn() {
           <div className="card mt-3 space-y-4" style={rise(2)}>
             <div className="field">
               <span className="field-label">
-                {CHECKIN_PHOTO_REQUIRED ? 'Photo of the school or visiting card' : 'Photo (optional)'}
+                {CHECKIN_PHOTO_REQUIRED ? 'Photo of the site or visiting card' : 'Photo (optional)'}
                 {CHECKIN_PHOTO_REQUIRED && <span className="req"> *</span>}
               </span>
               <label className="block">
@@ -494,7 +498,7 @@ export default function CheckIn() {
                 rows={3}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Who you met, what was discussed"
+                placeholder="Who you met, what you saw on site"
               />
             </Field>
             <ErrorBox message={error} />
@@ -532,9 +536,9 @@ export default function CheckIn() {
         </button>
       </Card>
 
-      <Section title="Schools near you">
+      <Section title="Sites near you">
         {nearby.length === 0 ? (
-          <p className="card small muted">No saved schools nearby yet. Add this one below.</p>
+          <p className="card small muted">No saved sites nearby yet. Add this one below.</p>
         ) : (
           <div className="rise grid gap-2.5">
             {nearby.map((s, i) => (
@@ -552,7 +556,7 @@ export default function CheckIn() {
       </Section>
 
       <Section title="Or search">
-        <SchoolSearch origin={origin} onPick={pickSchool} placeholder="Search all schools" />
+        <SchoolSearch origin={origin} onPick={pickSchool} placeholder="Search all sites" />
       </Section>
 
       <button
@@ -566,7 +570,7 @@ export default function CheckIn() {
         }}
       >
         <Icon name="plus" />
-        Add a new school here
+        Add a new site here
       </button>
     </>
   );
