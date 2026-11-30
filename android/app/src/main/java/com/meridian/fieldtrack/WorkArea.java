@@ -4,6 +4,7 @@ import android.content.Context;
 
 import org.json.JSONArray;
 
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
@@ -18,15 +19,12 @@ final class WorkArea {
 
     private static synchronized double[][][] load(Context ctx) {
         if (rings != null) return rings;
-        try (InputStream in = ctx.getAssets().open("work_area.json")) {
-            byte[] buf = new byte[in.available()];
-            int read = 0;
-            while (read < buf.length) {
-                int n = in.read(buf, read, buf.length - read);
-                if (n < 0) break;
-                read += n;
-            }
-            JSONArray all = new JSONArray(new String(buf, 0, read, StandardCharsets.UTF_8));
+        try (InputStream in = ctx.getAssets().open("work_area.json"); ByteArrayOutputStream all8 = new ByteArrayOutputStream()) {
+            // Read to the end: available() is only an estimate and can cut the file short.
+            byte[] chunk = new byte[4096];
+            int n;
+            while ((n = in.read(chunk)) > 0) all8.write(chunk, 0, n);
+            JSONArray all = new JSONArray(new String(all8.toByteArray(), StandardCharsets.UTF_8));
             double[][][] out = new double[all.length()][][];
             for (int r = 0; r < all.length(); r++) {
                 JSONArray ring = all.getJSONArray(r);
