@@ -155,13 +155,23 @@ export default function DutyCard({ style }: { style?: React.CSSProperties }) {
         <span className={`duty-dot ${onDuty && !paused ? 'on' : ''}`} aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="font-bold">
-            {!onDuty ? 'Off duty' : zone === 'outside' ? `On duty · outside ${WORK_AREA_NAME}` : zone === 'off_hours' ? 'On duty · outside work hours' : 'On duty'}
+            {!onDuty
+              ? 'Off duty'
+              : zone === 'outside'
+                ? `On duty · outside ${WORK_AREA_NAME}`
+                : zone === 'off_hours'
+                  ? 'On duty · outside work hours'
+                  : zone === 'weak_gps'
+                    ? 'On duty · waiting for GPS'
+                    : 'On duty'}
           </p>
           <p className="small muted">
             {!onDuty
               ? 'Start duty when you leave for the first site.'
-              : paused
-                ? 'Location is paused; nothing is shared right now.'
+              : zone === 'weak_gps'
+                ? 'Location is too rough to use (turn on GPS / go outside). Laptops can’t share a precise location.'
+                : paused
+                  ? 'Location is paused; nothing is shared right now.'
                 : `Since ${since ? formatTime(since) : 'today'} · location sent ${lastSent ? timeAgo(lastSent.toISOString()) : 'soon'}`}
           </p>
         </div>

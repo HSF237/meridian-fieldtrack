@@ -5,7 +5,10 @@ import { LIVE_REPORT_EVERY_MS } from './config';
 import { inWorkHours, insideWorkArea } from './workArea';
 import { isNativeApp } from './native';
 
-export type Zone = 'inside' | 'outside' | 'off_hours';
+export type Zone = 'inside' | 'outside' | 'off_hours' | 'weak_gps';
+
+/** Fixes rougher than this (laptop Wi-Fi, mobile tower) are ignored: they cannot tell inside from outside. */
+export const MAX_ACCURACY_M = 500;
 
 interface DutyValue {
   /** null while loading the saved state. */
@@ -60,6 +63,10 @@ export function DutyProvider({ userId, children }: { userId: string; children: R
     sentAt.current = Date.now();
     if (!inWorkHours()) {
       setZone('off_hours');
+      return;
+    }
+    if (p.coords.accuracy > MAX_ACCURACY_M) {
+      setZone('weak_gps');
       return;
     }
     // Outside Kannur + Kasaragod the coordinates never leave the phone.
@@ -144,8 +151,9 @@ export function DutyProvider({ userId, children }: { userId: string; children: R
     setError(null);
     try {
       const p = await getPosition();
-      const inside = insideWorkArea(p.lat, p.lng);
-      setZone(!inWorkHours() ? 'off_hours' : inside ? 'inside' : 'outside');
+      const usable = p.accuracy <= MAX_ACCURACY_M;
+      const inside = usable && insideWorkArea(p.lat, p.lng);
+      setZone(!inWorkHours() ? 'off_hours' : !usable ? 'weak_gps' : inside ? 'inside' : 'outside');
       const { error: err } = await supabase.rpc('set_duty', {
         p_on: true,
         p_lat: inside ? p.lat : null,
@@ -153,6 +161,8 @@ export function DutyProvider({ userId, children }: { userId: string; children: R
         p_accuracy: inside ? Math.round(p.accuracy) : null,
       });
       if (err) throw err;
+      // A good fix outside the area: mark "outside" without sending where.
+      if (usable && !inside && inWorkHours()) await supabase.rpc('report_location', { p_lat: null, p_lng: null, p_accuracy: null });
       sentAt.current = Date.now();
       setLastSent(new Date());
       setSince(new Date().toISOString());

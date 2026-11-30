@@ -42,6 +42,8 @@ public class LocationService extends Service {
     static final String CHANNEL = "location_sharing";
     static final int NOTIFICATION_ID = 4101;
     static final long INTERVAL_MS = 60_000L;
+    /** Rougher fixes (Wi-Fi / mobile tower) cannot tell inside from outside, so they are not sent. */
+    static final float MAX_ACCURACY_M = 500f;
 
     private static volatile boolean running = false;
 
@@ -161,6 +163,10 @@ public class LocationService extends Service {
 
     private void send(Location l) {
         lastSent = System.currentTimeMillis();
+        if (l.hasAccuracy() && l.getAccuracy() > MAX_ACCURACY_M) {
+            update("Waiting for a GPS fix…");
+            return;
+        }
         final boolean inside = WorkArea.contains(this, l.getLatitude(), l.getLongitude());
         final Double lat = inside ? l.getLatitude() : null;
         final Double lng = inside ? l.getLongitude() : null;
@@ -175,6 +181,9 @@ public class LocationService extends Service {
                     break;
                 case "outside":
                     update("Outside Kannur & Kasaragod · location paused");
+                    break;
+                case "inaccurate":
+                    update("Waiting for a GPS fix…");
                     break;
                 case "off_hours":
                     handler.post(this::stopSelf);
