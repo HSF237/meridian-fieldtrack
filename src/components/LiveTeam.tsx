@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { createAreaMap, fitPoints } from '../lib/areaMap';
 import { rows, supabase } from '../lib/supabase';
 import { useMe } from '../auth/AuthProvider';
 import { LIVE_STALE_AFTER_MIN } from '../lib/config';
@@ -108,12 +108,8 @@ export default function LiveTeam({ compact = false, stats }: { compact?: boolean
 
   useEffect(() => {
     if (!el.current) return;
-    // Payyanur / Kannur area until someone is on the map.
-    const m = L.map(el.current, { scrollWheelZoom: false }).setView([12.1, 75.2], 10);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(m);
+    // Kannur + Kasaragod only; zooms in once someone is on duty.
+    const m = createAreaMap(el.current);
     map.current = m;
     line.current = L.layerGroup().addTo(m);
     markers.current = L.layerGroup().addTo(m);
@@ -148,7 +144,7 @@ export default function LiveTeam({ compact = false, stats }: { compact?: boolean
     }
     const onDuty = placed.filter((l) => l.on_duty);
     if (!fitted.current && onDuty.length) {
-      m.fitBounds(L.latLngBounds(onDuty.map((l) => [l.lat!, l.lng!] as [number, number])), { padding: [40, 40], maxZoom: 15 });
+      fitPoints(m, onDuty.map((l) => [l.lat!, l.lng!] as [number, number]), 15);
       fitted.current = true;
     }
   }, [placed, selected, nameOf, compact]);

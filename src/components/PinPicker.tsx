@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { createAreaMap } from '../lib/areaMap';
+import { WORK_AREA_NAME, insideWorkArea } from '../lib/workArea';
 import { geoErrorMessage, getPosition, parseLatLng } from '../lib/geo';
 import Icon from './Icon';
 import { Button, ErrorBox, inputClass } from './ui';
@@ -22,21 +23,29 @@ export default function PinPicker({ value, onChange }: { value: LatLng | null; o
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const marker = useRef<L.Marker | null>(null);
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+  const [error, setError] = useState<string | null>(null);
+  // Sites must be inside Kannur + Kasaragod.
+  const place = (v: LatLng): boolean => {
+    if (!insideWorkArea(v.lat, v.lng)) {
+      setError(`That spot is outside ${WORK_AREA_NAME}. Sites must be inside the two districts.`);
+      return false;
+    }
+    setError(null);
+    onChange(v);
+    return true;
+  };
+  const placeRef = useRef(place);
+  placeRef.current = place;
+  const valueRef = useRef(value);
+  valueRef.current = value;
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!el.current) return;
-    const start = value ?? { lat: 12.1, lng: 75.2 };
-    const m = L.map(el.current, { scrollWheelZoom: false }).setView([start.lat, start.lng], value ? 17 : 10);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(m);
-    m.on('click', (e: L.LeafletMouseEvent) => onChangeRef.current({ lat: e.latlng.lat, lng: e.latlng.lng }));
+    const m = createAreaMap(el.current, { interactiveClick: true });
+    if (value) m.setView([value.lat, value.lng], 17);
+    m.on('click', (e: L.LeafletMouseEvent) => placeRef.current({ lat: e.latlng.lat, lng: e.latlng.lng }));
     map.current = m;
     return () => {
       m.remove();
@@ -53,8 +62,11 @@ export default function PinPicker({ value, onChange }: { value: LatLng | null; o
     if (!marker.current) {
       marker.current = L.marker([value.lat, value.lng], { draggable: true, icon: pinIcon() })
         .on('dragend', (e) => {
-          const p = (e.target as L.Marker).getLatLng();
-          onChangeRef.current({ lat: p.lat, lng: p.lng });
+          const mk = e.target as L.Marker;
+          const p = mk.getLatLng();
+          // Dragged outside the districts: snap back to where it was.
+          const prev = valueRef.current;
+          if (!placeRef.current({ lat: p.lat, lng: p.lng }) && prev) mk.setLatLng([prev.lat, prev.lng]);
         })
         .addTo(m);
     } else {
@@ -68,8 +80,7 @@ export default function PinPicker({ value, onChange }: { value: LatLng | null; o
     setError(null);
     try {
       const p = await getPosition();
-      onChange({ lat: p.lat, lng: p.lng });
-      map.current?.setView([p.lat, p.lng], 18);
+      if (place({ lat: p.lat, lng: p.lng })) map.current?.setView([p.lat, p.lng], 18);
     } catch (e) {
       setError(geoErrorMessage(e));
     } finally {
@@ -87,9 +98,8 @@ export default function PinPicker({ value, onChange }: { value: LatLng | null; o
       );
       return;
     }
-    setError(null);
+    if (!place(p)) return;
     setLink('');
-    onChange(p);
     map.current?.setView([p.lat, p.lng], 18);
   }
 

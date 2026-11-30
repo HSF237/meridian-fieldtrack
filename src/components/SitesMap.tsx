@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { createAreaMap, fitPoints } from '../lib/areaMap';
 import { pinIcon } from './PinPicker';
 
 export interface SitePin {
@@ -35,11 +35,7 @@ export default function SitesMap({
 
   useEffect(() => {
     if (!el.current) return;
-    const m = L.map(el.current, { scrollWheelZoom: false }).setView([12.1, 75.2], 10);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(m);
+    const m = createAreaMap(el.current);
     map.current = m;
     layer.current = L.layerGroup().addTo(m);
     return () => {
@@ -80,8 +76,7 @@ export default function SitesMap({
     }
     const focus = me && focusNearest ? pins.slice(0, focusNearest) : pins;
     const pts = [...focus.map((p) => [p.lat, p.lng] as [number, number]), ...(me ? [[me.lat, me.lng] as [number, number]] : [])];
-    if (pts.length === 1) m.setView(pts[0], 16);
-    else if (pts.length > 1) m.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 16 });
+    if (pts.length) fitPoints(m, pts, pins.length === 1 && !me ? 16 : 15);
   }, [pins, navigate, me, focusNearest]);
 
   return <div ref={el} className="map-box" style={height ? { height } : undefined} />;

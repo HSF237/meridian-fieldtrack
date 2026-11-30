@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { createAreaMap, fitPoints } from '../lib/areaMap';
 
 export interface MapPoint {
   id: string;
@@ -19,11 +19,7 @@ export default function CheckinMap({ points }: { points: MapPoint[] }) {
 
   useEffect(() => {
     if (!el.current) return;
-    const m = L.map(el.current, { scrollWheelZoom: false }).setView([20.6, 78.9], 5);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(m);
+    const m = createAreaMap(el.current);
     map.current = m;
     layer.current = L.layerGroup().addTo(m);
     return () => {
@@ -51,9 +47,7 @@ export default function CheckinMap({ points }: { points: MapPoint[] }) {
         .bindPopup(popup)
         .addTo(group);
     }
-    if (points.length) {
-      m.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number])), { padding: [30, 30], maxZoom: 14 });
-    }
+    if (points.length) fitPoints(m, points.map((p) => [p.lat, p.lng] as [number, number]), 14);
   }, [points]);
 
   return <div ref={el} className="map-box" />;
