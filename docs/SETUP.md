@@ -125,7 +125,7 @@ Go to **Me → Team → Add a team member**. Set each person's role and who they
 
 ## 10. Put it online
 
-The app is live on Vercel at **https://meridian-fieldtrack.vercel.app**, built from the `main` branch of the private GitHub repository. Every push to `main` rebuilds it. `vercel.json` runs the type check before the build, so a type error stops a bad version from going live.
+The app is live on Vercel at **https://meridian-fieldtrack.vercel.app**, built from the `main` branch of the private GitHub repository HSF237/meridian-fieldtrack, using the Supabase project **meridian-fieldtrack** (ref `ppcpjcxckekvlthcvbqb`, Mumbai). Every push to `main` rebuilds it. `vercel.json` runs the type check before the build, so a type error stops a bad version from going live.
 
 To set it up again from scratch:
 
