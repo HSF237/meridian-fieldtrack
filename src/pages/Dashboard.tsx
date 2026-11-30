@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { rows, supabase } from '../lib/supabase';
 import { useMe } from '../auth/AuthProvider';
-import { firstName, formatMoney, formatTime, greeting, longDate, stageLabel } from '../lib/format';
+import { firstName, formatMoney, formatMoneyShort, formatTime, greeting, longDate, stageLabel } from '../lib/format';
 import { formatDistance } from '../lib/geo';
 import type { Activity, DashboardSummary, Stage } from '../lib/types';
 import { useWide } from '../lib/useWide';
@@ -10,7 +10,9 @@ import ActivityRow from '../components/ActivityRow';
 import Avatar from '../components/Avatar';
 import { Chip } from '../components/Badges';
 import CheckinMap, { type MapPoint } from '../components/CheckinMap';
+import CeoDesk, { ceoFigures } from '../components/CeoDesk';
 import { GrowBar, rise } from '../components/Motion';
+import { CEO_NAME, CEO_SALUTATION } from '../lib/config';
 import NotificationBell from '../components/NotificationBell';
 import { Empty, ErrorBox, Loading, Section, Stat } from '../components/ui';
 
@@ -24,7 +26,7 @@ interface LiveItem {
   fresh: boolean;
 }
 
-export default function Dashboard() {
+export default function Dashboard({ ceo = false }: { ceo?: boolean }) {
   const me = useMe();
   const liveShown = useWide() ? LIVE_KEEP : 3;
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
@@ -93,8 +95,9 @@ export default function Dashboard() {
           <div>
             <p className="hero-date">{longDate()}</p>
             <h1>
-              {greeting()}, {firstName(me.full_name)}
+              {greeting()}, {ceo ? CEO_NAME : firstName(me.full_name)}
             </h1>
+            {ceo && <p className="hero-sub">Here is where Meridian stands today, {CEO_SALUTATION}.</p>}
             <span className="live-chip">
               <span className="pulse" />
               Live{updatedAt ? ` · updated ${formatTime(updatedAt.toISOString())}` : ''}
@@ -107,6 +110,22 @@ export default function Dashboard() {
             </Link>
           </div>
         </div>
+        {ceo && (
+          <div className="hero-stats">
+            <div>
+              <b className="money">{formatMoneyShort(ceoFigures(summary).wonValue)}</b>
+              <span>Won this month</span>
+            </div>
+            <div>
+              <b className="money">{formatMoneyShort(ceoFigures(summary).openValue)}</b>
+              <span>Open pipeline</span>
+            </div>
+            <div>
+              <b>{ceoFigures(summary).wonCount}</b>
+              <span>Deals won</span>
+            </div>
+          </div>
+        )}
       </div>
 
       {!summary ? (
@@ -139,6 +158,8 @@ export default function Dashboard() {
               <ErrorBox message={error} />
             </div>
           )}
+
+          {ceo && <CeoDesk summary={summary} refreshKey={updatedAt} />}
 
           {/* On a desktop: map and pipeline on the left, live activity and the team on the right. */}
           <div className="cols">

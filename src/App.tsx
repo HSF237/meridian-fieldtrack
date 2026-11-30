@@ -49,6 +49,7 @@ function Protected({ children }: { children: ReactNode }) {
 
 function Home() {
   const { profile } = useAuth();
+  if (profile?.role === 'ceo') return <Dashboard ceo />;
   return profile && isManagerRole(profile.role) ? <Dashboard /> : <Today />;
 }
 

@@ -87,7 +87,7 @@ function SideNav({ path }: { path: string }) {
   const manager = isManagerRole(me.role);
 
   const items: NavItem[] = [
-    { to: '/', label: manager ? 'Home' : 'Today', icon: 'home', match: (p) => p === '/' },
+    { to: '/', label: me.role === 'ceo' ? 'CEO dashboard' : manager ? 'Home' : 'Today', icon: 'home', match: (p) => p === '/' },
     { to: '/leads', label: 'Leads', icon: 'list', match: (p) => p.startsWith('/leads') },
     { to: '/meetings', label: 'Meetings', icon: 'calendar', match: (p) => p.startsWith('/meetings') },
     ...(manager

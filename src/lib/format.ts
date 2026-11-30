@@ -167,6 +167,18 @@ export function formatMoney(n: number | null | undefined): string {
   return n == null ? '' : moneyFmt.format(n);
 }
 
+const moneyShortFmt = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
+/** "₹12.5L" style, for tight spaces like the CEO dashboard's top figures. */
+export function formatMoneyShort(n: number): string {
+  return moneyShortFmt.format(n);
+}
+
 export function digits(phone: string): string {
   return phone.replace(/\D/g, '');
 }

@@ -177,6 +177,15 @@ body {
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
+.hero-sub {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.75);
+}
+.hero-stats b.money {
+  font-size: 20px;
+}
 .hero .icon-btn {
   color: #ffffff;
 }

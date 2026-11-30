@@ -20,3 +20,7 @@ export const CHECKIN_RADIUS_M = 200;
 
 /** Ask for a photo on every check-in as proof of visit. */
 export const CHECKIN_PHOTO_REQUIRED = true;
+
+/** How the CEO dashboard greets the CEO: "Good evening, Mr. Sadique" and "…today, sir." */
+export const CEO_NAME = 'Mr. Sadique';
+export const CEO_SALUTATION = 'sir';
