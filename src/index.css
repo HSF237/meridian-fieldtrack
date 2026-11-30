@@ -2086,3 +2086,48 @@ select.pick {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Site pins (CSS-only map markers) */
+.pin-icon {
+  background: none;
+  border: 0;
+}
+.pin-icon span {
+  position: absolute;
+  left: 3px;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--brand);
+  border: 3px solid #fff;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35);
+}
+.pin-icon span::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 99px;
+  background: #fff;
+}
+.pin-icon.hot span { background: var(--hot); }
+.pin-icon.good span { background: var(--good); }
+.map-box.pin-map {
+  height: 300px;
+  cursor: crosshair;
+}
+.pin-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+  text-align: left;
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.pin-popup span { color: var(--ink-2); font-size: 12px; }
+.pin-popup .open { color: var(--brand); font-weight: 700; margin-top: 4px; }

@@ -49,3 +49,27 @@ export function mapsLink(lat: number, lng: number): string {
 export function mapsSearch(query: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
+
+/**
+ * Reads a location out of a pasted Google Maps link or plain coordinates.
+ * Handles "11.1, 75.2", ".../@11.1,75.2,17z", "?q=11.1,75.2", "query=", "ll=" and "!3d11.1!4d75.2".
+ * Short share links (maps.app.goo.gl) hide the location, so they return null.
+ */
+export function parseLatLng(text: string): { lat: number; lng: number } | null {
+  const t = decodeURIComponent(text.trim());
+  const patterns = [
+    /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
+    /@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/,
+    /[?&](?:q|query|ll|destination|center)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/,
+    /^(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)$/,
+  ];
+  for (const re of patterns) {
+    const m = t.match(re);
+    if (m) {
+      const lat = Number(m[1]);
+      const lng = Number(m[2]);
+      if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0)) return { lat, lng };
+    }
+  }
+  return null;
+}

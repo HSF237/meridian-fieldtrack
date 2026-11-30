@@ -8,6 +8,7 @@ import { Chip } from '../components/Badges';
 import Icon from '../components/Icon';
 import { GrowBar, rise } from '../components/Motion';
 import { Empty, ErrorBox, LinkButton, Loading, PageHeader, SearchInput, Tabs, Tile } from '../components/ui';
+import SitesMap, { type SitePin } from '../components/SitesMap';
 
 type Tab = 'active' | 'leads' | 'all';
 
@@ -17,6 +18,8 @@ interface SiteRow {
   district: string | null;
   board: string | null;
   status: 'prospect' | 'lead' | 'client';
+  lat: number | null;
+  lng: number | null;
   owner: { full_name: string } | null;
 }
 
@@ -41,7 +44,7 @@ export default function Sites() {
     void Promise.all([
       supabase
         .from('schools')
-        .select('id, name, district, board, status, owner:profiles!schools_owner_id_fkey(full_name)')
+        .select('id, name, district, board, status, lat, lng, owner:profiles!schools_owner_id_fkey(full_name)')
         .order('name')
         .limit(500),
       supabase
@@ -71,6 +74,25 @@ export default function Sites() {
       .sort((a, b) => (latest[b.id]?.created_at ?? '').localeCompare(latest[a.id]?.created_at ?? '') || a.name.localeCompare(b.name));
   }, [sites, latest, tab, search]);
 
+  const pins = useMemo<SitePin[]>(
+    () =>
+      shown
+        .filter((s) => s.lat != null && s.lng != null)
+        .map((s) => {
+          const u = latest[s.id];
+          return {
+            id: s.id,
+            name: s.name,
+            lat: s.lat!,
+            lng: s.lng!,
+            detail: u ? `${siteStageLabel(u.stage)} · ${u.progress}%${u.issue ? ' · Issue' : ''}` : s.status === 'client' ? 'Project' : 'Enquiry',
+            tone: u?.issue ? ('hot' as const) : s.status === 'client' ? ('brand' as const) : ('good' as const),
+          };
+        }),
+    [shown, latest],
+  );
+  const unpinned = shown.filter((s) => s.lat == null || s.lng == null).length;
+
   const counts = {
     active: sites.filter((s) => s.status === 'client').length,
     leads: sites.filter((s) => s.status !== 'client').length,
@@ -81,10 +103,16 @@ export default function Sites() {
       <PageHeader
         title="Sites"
         actions={
-          <LinkButton to="/updates/new" size="sm">
-            <Icon name="camera" className="h-4 w-4" />
-            Update
-          </LinkButton>
+          <div className="flex gap-2">
+            <LinkButton to="/sites/new" size="sm" variant="secondary">
+              <Icon name="pin" className="h-4 w-4" />
+              Add site
+            </LinkButton>
+            <LinkButton to="/updates/new" size="sm">
+              <Icon name="camera" className="h-4 w-4" />
+              Update
+            </LinkButton>
+          </div>
         }
       />
       <Tabs
@@ -99,6 +127,26 @@ export default function Sites() {
       <div className="mt-3">
         <SearchInput value={search} onChange={setSearch} placeholder="Search sites or places" />
       </div>
+      {!loading && pins.length > 0 && (
+        <div className="card mt-3" style={{ padding: 8 }}>
+          <SitesMap pins={pins} height={280} />
+          <div className="legend">
+            <span>
+              <i style={{ background: 'var(--brand)' }} />
+              Project
+            </span>
+            <span>
+              <i style={{ background: 'var(--good)' }} />
+              Enquiry
+            </span>
+            <span>
+              <i style={{ background: 'var(--hot)' }} />
+              Issue
+            </span>
+            {unpinned > 0 && <span className="muted">{unpinned} not pinned yet</span>}
+          </div>
+        </div>
+      )}
       <ErrorBox message={error} />
 
       {loading ? (
@@ -137,6 +185,8 @@ export default function Sites() {
                       {siteStageLabel(u.stage)} · {u.progress}%
                     </Chip>
                   )
+                ) : s.lat == null ? (
+                  <Chip tone="warn">No pin</Chip>
                 ) : (
                   <Chip>{s.status === 'client' ? 'Project' : 'Enquiry'}</Chip>
                 )}

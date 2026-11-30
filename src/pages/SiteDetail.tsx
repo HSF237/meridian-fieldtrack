@@ -10,7 +10,8 @@ import { Chip } from '../components/Badges';
 import Icon from '../components/Icon';
 import { GrowBar, rise } from '../components/Motion';
 import SiteUpdateCard, { SITE_UPDATE_SELECT } from '../components/SiteUpdateCard';
-import { Empty, ErrorBox, LinkButton, Loading, PageHeader, Section, Tile } from '../components/ui';
+import SitesMap from '../components/SitesMap';
+import { Empty, ErrorBox, LinkButton, Loading, Notice, PageHeader, Section, Tile } from '../components/ui';
 
 interface SiteWithOwner extends Site {
   owner: { full_name: string } | null;
@@ -63,7 +64,16 @@ export default function SiteDetail() {
 
   return (
     <>
-      <PageHeader title="Site" back="/sites" />
+      <PageHeader
+        title="Site"
+        back="/sites"
+        actions={
+          <LinkButton to={`/sites/${site.id}/edit`} variant="ghost" size="sm">
+            <Icon name="edit" className="h-4 w-4" />
+            Edit
+          </LinkButton>
+        }
+      />
       <div className="card rise">
         <div className="flex items-start gap-3" style={rise(0)}>
           <Tile icon="school" tone={last?.issue ? 'hot' : 'brand'} className="lg" />
@@ -121,6 +131,30 @@ export default function SiteDetail() {
             Leads ({leadCount})
           </Link>
         </div>
+      </div>
+
+      <div className="card mt-3" style={{ padding: 8 }}>
+        {site.lat != null && site.lng != null ? (
+          <>
+            <SitesMap pins={[{ id: site.id, name: site.name, lat: site.lat, lng: site.lng, detail: site.district ?? undefined }]} height={220} />
+            <div className="flex items-center justify-between gap-2 px-2 pb-1 pt-2.5">
+              <span className="small muted">
+                Pinned at {site.lat.toFixed(5)}, {site.lng.toFixed(5)}
+              </span>
+              <Link to={`/sites/${site.id}/edit`} className="small font-bold" style={{ color: 'var(--brand)' }}>
+                Move pin
+              </Link>
+            </div>
+          </>
+        ) : (
+          <div className="space-y-2.5 p-2">
+            <Notice tone="warning">This site has no location yet. Pin it so check-ins can be verified and it shows on the map.</Notice>
+            <LinkButton to={`/sites/${site.id}/edit`} full>
+              <Icon name="pin" />
+              Pin location
+            </LinkButton>
+          </div>
+        )}
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2.5">

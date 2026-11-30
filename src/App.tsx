@@ -25,6 +25,7 @@ import Sites from './pages/Sites';
 import SiteDetail from './pages/SiteDetail';
 import SiteUpdateForm from './pages/SiteUpdateForm';
 import LiveMap from './pages/LiveMap';
+import SiteForm from './pages/SiteForm';
 
 function Protected({ children }: { children: ReactNode }) {
   const { session, profile, loading, signOut } = useAuth();
@@ -94,7 +95,9 @@ export default function App() {
             <Route path="notifications" element={<Notifications />} />
             <Route path="me" element={<Me />} />
             <Route path="sites" element={<Sites />} />
+            <Route path="sites/new" element={<SiteForm />} />
             <Route path="sites/:id" element={<SiteDetail />} />
+            <Route path="sites/:id/edit" element={<SiteForm />} />
             <Route path="updates/new" element={<SiteUpdateForm />} />
             <Route path="live" element={<LiveMap />} />
             <Route path="*" element={<NotFound />} />
