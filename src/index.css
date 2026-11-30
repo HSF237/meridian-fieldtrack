@@ -2048,3 +2048,41 @@ select.pick {
 .row.selected {
   background: var(--brand-soft);
 }
+
+/* Live team: map and names together (CEO home and the Live map page) */
+.live-team-grid {
+  display: grid;
+  gap: 12px;
+}
+.live-team.compact .map-box.live {
+  height: 300px;
+}
+.live-team-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px 6px;
+}
+@media (min-width: 1024px) {
+  .live-team-grid {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .live-team.compact .map-box.live {
+    height: 420px;
+  }
+  .live-team-list {
+    max-height: 520px;
+    overflow-y: auto;
+  }
+}
+.site-update-grid {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 1024px) {
+  .site-update-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

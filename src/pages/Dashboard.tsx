@@ -8,7 +8,7 @@ import type { Activity, DashboardSummary, SiteUpdateWithRefs, Stage } from '../l
 import { useWide } from '../lib/useWide';
 import ActivityRow from '../components/ActivityRow';
 import SiteUpdateCard, { SITE_UPDATE_SELECT } from '../components/SiteUpdateCard';
-import Icon from '../components/Icon';
+import LiveTeam from '../components/LiveTeam';
 import { usePhotoUrls } from '../lib/photos';
 import Avatar from '../components/Avatar';
 import { Chip } from '../components/Badges';
@@ -37,17 +37,15 @@ export default function Dashboard({ ceo = false }: { ceo?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [siteUpdates, setSiteUpdates] = useState<SiteUpdateWithRefs[]>([]);
-  const [onDuty, setOnDuty] = useState(0);
 
   const load = useCallback(async () => {
-    const [result, feed, updates, duty] = await Promise.all([
+    const [result, feed, updates] = await Promise.all([
       supabase.rpc('dashboard_summary'),
       supabase.from('activity').select('*').order('created_at', { ascending: false }).limit(LIVE_KEEP),
       supabase.from('site_updates').select(SITE_UPDATE_SELECT).order('created_at', { ascending: false }).limit(4),
-      supabase.from('staff_locations').select('staff_id', { count: 'exact', head: true }).eq('on_duty', true),
     ]);
     setSiteUpdates(rows<SiteUpdateWithRefs>(updates.data));
-    setOnDuty(duty.count ?? 0);
+
     if (result.error) {
       setError(result.error.message);
       return;
@@ -169,34 +167,28 @@ export default function Dashboard({ ceo = false }: { ceo?: boolean }) {
             </div>
           )}
 
+          <Section title="Team on the map" action={<Link to="/live">Full map</Link>}>
+            <LiveTeam
+              compact
+              stats={Object.fromEntries(summary.staff.map((p) => [p.id, { visits_today: p.visits_today, leads_today: p.leads_today }]))}
+            />
+          </Section>
+
           {ceo && <CeoDesk summary={summary} refreshKey={updatedAt} />}
 
-          <div className="cols">
-            <Section title="Latest from sites" action={<Link to="/sites">All sites</Link>}>
+          <Section title="Latest from sites" action={<Link to="/sites">All sites</Link>}>
               {siteUpdates.length === 0 ? (
                 <Empty title="No site updates yet" icon="camera">
                   Staff post them from a site with stage, % done and photos.
                 </Empty>
               ) : (
-                <div className="grid gap-3">
+                <div className="site-update-grid">
                   {siteUpdates.map((u) => (
                     <SiteUpdateCard key={u.id} u={{ ...u, photos: u.photos.slice(0, 3) }} urls={updatePhotos} showSite />
                   ))}
                 </div>
               )}
-            </Section>
-
-            <Section title="Staff on duty" action={<Link to="/live">Live map</Link>}>
-              <Link to="/live" className="card flex items-center gap-3">
-                <span className={`duty-dot ${onDuty ? 'on' : ''}`} aria-hidden="true" />
-                <span className="min-w-0 flex-1">
-                  <b className="block">{onDuty} on duty now</b>
-                  <span className="small muted">See where everyone is and today&apos;s routes</span>
-                </span>
-                <Icon name="map" className="h-5 w-5" />
-              </Link>
-            </Section>
-          </div>
+          </Section>
 
           {/* On a desktop: map and pipeline on the left, live activity and the team on the right. */}
           <div className="cols">
