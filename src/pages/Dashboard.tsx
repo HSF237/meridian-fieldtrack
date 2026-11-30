@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { rows, supabase } from '../lib/supabase';
 import { useMe } from '../auth/AuthProvider';
-import { firstName, formatMoney, formatMoneyShort, formatTime, greeting, longDate, stageLabel } from '../lib/format';
+import { firstName, formatMoney, formatTime, greeting, longDate, stageLabel } from '../lib/format';
 import { formatDistance } from '../lib/geo';
 import type { Activity, DashboardSummary, SiteUpdateWithRefs, Stage } from '../lib/types';
 import { useWide } from '../lib/useWide';
@@ -13,11 +13,11 @@ import { usePhotoUrls } from '../lib/photos';
 import Avatar from '../components/Avatar';
 import { Chip } from '../components/Badges';
 import CheckinMap, { type MapPoint } from '../components/CheckinMap';
-import CeoDesk, { ceoFigures } from '../components/CeoDesk';
+import CeoDesk from '../components/CeoDesk';
 import { GrowBar, rise } from '../components/Motion';
-import { CEO_NAME, CEO_SALUTATION } from '../lib/config';
+import { CEO_NAME } from '../lib/config';
 import NotificationBell from '../components/NotificationBell';
-import { Empty, ErrorBox, Loading, Section, Stat } from '../components/ui';
+import { Empty, ErrorBox, Loading, Section } from '../components/ui';
 
 const OPEN_STAGES: Stage[] = ['new', 'met', 'proposal', 'negotiation'];
 
@@ -98,14 +98,13 @@ export default function Dashboard({ ceo = false }: { ceo?: boolean }) {
 
   return (
     <>
-      <div className="hero">
+      <div className="hero compact">
         <div className="hero-top">
           <div>
             <p className="hero-date">{longDate()}</p>
             <h1>
               {greeting()}, {ceo ? CEO_NAME : firstName(me.full_name)}
             </h1>
-            {ceo && <p className="hero-sub">Here is where Meridian stands today, {CEO_SALUTATION}.</p>}
             <span className="live-chip">
               <span className="pulse" />
               Live{updatedAt ? ` · updated ${formatTime(updatedAt.toISOString())}` : ''}
@@ -118,61 +117,25 @@ export default function Dashboard({ ceo = false }: { ceo?: boolean }) {
             </Link>
           </div>
         </div>
-        {ceo && (
-          <div className="hero-stats">
-            <div>
-              <b className="money">{formatMoneyShort(ceoFigures(summary).wonValue)}</b>
-              <span>Won this month</span>
-            </div>
-            <div>
-              <b className="money">{formatMoneyShort(ceoFigures(summary).openValue)}</b>
-              <span>Open pipeline</span>
-            </div>
-            <div>
-              <b>{ceoFigures(summary).wonCount}</b>
-              <span>Deals won</span>
-            </div>
-          </div>
-        )}
       </div>
 
       {!summary ? (
-        <div className="overlap card">{error ? <ErrorBox message={error} /> : <Loading />}</div>
+        <div className="card mt-4">{error ? <ErrorBox message={error} /> : <Loading />}</div>
       ) : (
         <>
-          <div className="overlap kpis rise">
-            <div style={rise(0)}>
-              <Stat label="Visits today" value={summary.visits_today} icon="pin" tone="brand" />
-            </div>
-            <div style={rise(1)}>
-              <Stat label="New leads" value={summary.leads_today} icon="plus" tone="cold" />
-            </div>
-            <div style={rise(2)}>
-              <Stat
-                label="Hot leads"
-                value={summary.hot_today}
-                icon="zap"
-                tone="hot"
-                emphasis={summary.hot_today > 0 ? 'hot' : undefined}
-              />
-            </div>
-            <div style={rise(3)}>
-              <Stat label="Meetings" value={summary.meetings_today} icon="calendar" tone="good" />
-            </div>
-          </div>
-
           {error && (
             <div className="mt-3">
               <ErrorBox message={error} />
             </div>
           )}
 
-          <Section title="Team on the map" action={<Link to="/live">Full map</Link>}>
+          <div className="mt-4">
             <LiveTeam
-              compact
+              home
+              showSites
               stats={Object.fromEntries(summary.staff.map((p) => [p.id, { visits_today: p.visits_today, leads_today: p.leads_today }]))}
             />
-          </Section>
+          </div>
 
           {ceo && <CeoDesk summary={summary} refreshKey={updatedAt} />}
 

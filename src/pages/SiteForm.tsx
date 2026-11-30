@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { one, rows, supabase } from '../lib/supabase';
 import { useMe } from '../auth/AuthProvider';
 import { SITE_TYPES } from '../lib/config';
@@ -32,7 +32,13 @@ export default function SiteForm() {
   const people = teamOf(me, useProfiles()).filter((p) => p.role !== 'admin');
 
   const [draft, setDraft] = useState<Draft>({ name: '', board: '', students: '', district: '', address: '', phone: '', owner_id: me.id });
-  const [pin, setPin] = useState<LatLng | null>(null);
+  const [params] = useSearchParams();
+  // "Mark a site" on the home map passes the tapped spot.
+  const [pin, setPin] = useState<LatLng | null>(() => {
+    const lat = Number(params.get('lat'));
+    const lng = Number(params.get('lng'));
+    return !editing && params.get('lat') && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+  });
   const [loading, setLoading] = useState(editing);
   const [dupes, setDupes] = useState<DuplicateSchool[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -129,7 +135,10 @@ export default function SiteForm() {
 
   return (
     <>
-      <PageHeader title={editing ? 'Edit site' : 'Add a site'} back={editing ? `/sites/${id}` : '/sites'} />
+      <PageHeader title={editing ? 'Edit site' : 'Add a site'} back={editing ? `/sites/${id}` : params.get('lat') ? '/' : '/sites'} />
+      {!editing && pin && params.get('lat') && (
+        <p className="small muted -mt-1 mb-3">Pinned where you tapped. Add the name and details, then save.</p>
+      )}
       <Card className="space-y-4">
         <Field label="Site name" required hint="Client name + place, e.g. Rahman villa, Payyanur">
           <input className={inputClass} value={draft.name} onChange={(e) => set('name', e.target.value)} autoFocus={!editing} />

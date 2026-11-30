@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
+import { useNavigate } from 'react-router-dom';
 import { createAreaMap, fitPoints } from '../lib/areaMap';
+import { pinIcon } from './PinPicker';
 import { rows, supabase } from '../lib/supabase';
 import { useMe } from '../auth/AuthProvider';
 import { LIVE_STALE_AFTER_MIN } from '../lib/config';
 import { ROLE_LABEL, formatTime, startOfToday, timeAgo } from '../lib/format';
 import { mapsLink } from '../lib/geo';
-import { WORK_AREA_NAME } from '../lib/workArea';
+import { WORK_AREA_NAME, insideWorkArea } from '../lib/workArea';
 import type { Profile, StaffLocation } from '../lib/types';
 import { teamOf, useProfiles } from '../lib/useProfiles';
 import Avatar from './Avatar';
@@ -29,6 +31,15 @@ function freshness(l: StaffLocation | undefined): Freshness {
 
 const ORDER: Record<Freshness, number> = { live: 0, stale: 1, outside: 2, off: 3, none: 4 };
 
+interface SiteDot {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  status: 'prospect' | 'lead' | 'client';
+  district: string | null;
+}
+
 /** Extra numbers to show under each name (from the dashboard summary). */
 export type TeamStats = Record<string, { visits_today: number; leads_today: number }>;
 
@@ -36,8 +47,28 @@ export type TeamStats = Record<string, { visits_today: number; leads_today: numb
  * The live map plus every team member by name: on duty, stale, off duty or not started.
  * `compact` is the version for the CEO's home screen; the full page adds today's route.
  */
-export default function LiveTeam({ compact = false, stats }: { compact?: boolean; stats?: TeamStats }) {
+export default function LiveTeam({
+  compact = false,
+  home = false,
+  showSites = false,
+  stats,
+}: {
+  compact?: boolean;
+  /** The CEO's home screen: a tall map first, with "Mark a site". */
+  home?: boolean;
+  /** Also draw every pinned site; tapping one opens it. */
+  showSites?: boolean;
+  stats?: TeamStats;
+}) {
+  compact = compact || home;
   const me = useMe();
+  const navigate = useNavigate();
+  const [sites, setSites] = useState<SiteDot[]>([]);
+  const [marking, setMarking] = useState(false);
+  const [markError, setMarkError] = useState<string | null>(null);
+  const markingRef = useRef(false);
+  markingRef.current = marking;
+  const sitesLayer = useRef<L.LayerGroup | null>(null);
   const profiles = useProfiles();
   const [locs, setLocs] = useState<StaffLocation[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -68,6 +99,16 @@ export default function LiveTeam({ compact = false, stats }: { compact?: boolean
     setError(null);
     setLocs(rows<StaffLocation>(data));
   }, []);
+
+  useEffect(() => {
+    if (!showSites) return;
+    void supabase
+      .from('schools')
+      .select('id, name, lat, lng, status, district')
+      .not('lat', 'is', null)
+      .limit(1000)
+      .then(({ data }) => setSites(rows<SiteDot>(data)));
+  }, [showSites]);
 
   useEffect(() => {
     void load();
@@ -111,13 +152,38 @@ export default function LiveTeam({ compact = false, stats }: { compact?: boolean
     // Kannur + Kasaragod only; zooms in once someone is on duty.
     const m = createAreaMap(el.current);
     map.current = m;
+    sitesLayer.current = L.layerGroup().addTo(m);
     line.current = L.layerGroup().addTo(m);
     markers.current = L.layerGroup().addTo(m);
+    m.on('click', (e: L.LeafletMouseEvent) => {
+      if (!markingRef.current) return;
+      const { lat, lng } = e.latlng;
+      if (!insideWorkArea(lat, lng)) {
+        setMarkError(`That spot is outside ${WORK_AREA_NAME}.`);
+        return;
+      }
+      setMarking(false);
+      navigate(`/sites/new?lat=${lat.toFixed(6)}&lng=${lng.toFixed(6)}`);
+    });
     return () => {
       m.remove();
       map.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const group = sitesLayer.current;
+    if (!group) return;
+    group.clearLayers();
+    for (const st of sites) {
+      const label = document.createElement('div');
+      label.textContent = st.name; // text, not HTML
+      L.marker([st.lat, st.lng], { icon: pinIcon(st.status === 'client' ? 'brand' : 'good'), riseOnHover: true })
+        .bindTooltip(label, { direction: 'top', offset: [0, -34] })
+        .on('click', () => navigate(`/sites/${st.id}`))
+        .addTo(group);
+    }
+  }, [sites, navigate]);
 
   const placed = useMemo(() => locs.filter((l) => l.lat != null && l.lng != null && !(l.on_duty && l.outside_area)), [locs]);
 
@@ -177,8 +243,32 @@ export default function LiveTeam({ compact = false, stats }: { compact?: boolean
     <div className={`live-team ${compact ? 'compact' : ''}`}>
       <ErrorBox message={error} />
       <div className="live-team-grid">
-        <div className="card" style={{ padding: 8 }}>
-          <div ref={el} className="map-box live" />
+        <div className="card map-card" style={{ padding: 8 }}>
+          <div ref={el} className={`map-box live ${home ? 'home' : ''} ${marking ? 'marking' : ''}`} />
+          {home && (
+            <div className="map-actions">
+              {marking ? (
+                <>
+                  <span className="map-hint">Tap the map where the site is</span>
+                  <button type="button" className="map-btn" onClick={() => { setMarking(false); setMarkError(null); }}>
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className="map-btn primary" onClick={() => { setMarking(true); setMarkError(null); }}>
+                    <Icon name="pin" className="h-4 w-4" />
+                    Mark a site
+                  </button>
+                  <button type="button" className="map-btn" onClick={() => navigate('/live')}>
+                    <Icon name="map" className="h-4 w-4" />
+                    Full map
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+          {markError && <p className="small px-2 pt-2 font-bold" style={{ color: 'var(--hot)' }}>{markError}</p>}
           <div className="legend">
             <span>
               <i style={{ background: COLORS.live }} />
@@ -192,6 +282,18 @@ export default function LiveTeam({ compact = false, stats }: { compact?: boolean
               <i style={{ background: COLORS.off }} />
               Off duty
             </span>
+            {showSites && (
+              <>
+                <span>
+                  <i style={{ background: 'var(--brand)' }} />
+                  Project
+                </span>
+                <span>
+                  <i style={{ background: 'var(--good)' }} />
+                  Enquiry
+                </span>
+              </>
+            )}
             <span className="muted">Only {WORK_AREA_NAME}, Mon–Sat 9–6</span>
           </div>
         </div>
