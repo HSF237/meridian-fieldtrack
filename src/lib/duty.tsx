@@ -2,6 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { supabase } from './supabase';
 import { geoErrorMessage, getPosition } from './geo';
 import { LIVE_REPORT_EVERY_MS } from './config';
+import { inWorkHours, insideWorkArea } from './workArea';
+import { isNativeApp } from './native';
+
+export type Zone = 'inside' | 'outside' | 'off_hours';
 
 interface DutyValue {
   /** null while loading the saved state. */
@@ -10,6 +14,10 @@ interface DutyValue {
   lastSent: Date | null;
   busy: boolean;
   error: string | null;
+  /** Where the last fix was: inside the work area, outside it, or outside work hours. */
+  zone: Zone | null;
+  /** Inside the Android app, the background service tracks instead. */
+  native: boolean;
   start: () => Promise<void>;
   stop: () => Promise<void>;
 }
@@ -20,6 +28,8 @@ const DutyContext = createContext<DutyValue>({
   lastSent: null,
   busy: false,
   error: null,
+  zone: null,
+  native: false,
   start: async () => {},
   stop: async () => {},
 });
@@ -37,6 +47,8 @@ export function DutyProvider({ userId, children }: { userId: string; children: R
   const [lastSent, setLastSent] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [zone, setZone] = useState<Zone | null>(null);
+  const native = isNativeApp();
   const watchId = useRef<number | null>(null);
   const latest = useRef<GeolocationPosition | null>(null);
   const sentAt = useRef(0);
@@ -46,10 +58,17 @@ export function DutyProvider({ userId, children }: { userId: string; children: R
     if (!p) return;
     if (!force && Date.now() - sentAt.current < LIVE_REPORT_EVERY_MS) return;
     sentAt.current = Date.now();
+    if (!inWorkHours()) {
+      setZone('off_hours');
+      return;
+    }
+    // Outside Kannur + Kasaragod the coordinates never leave the phone.
+    const inside = insideWorkArea(p.coords.latitude, p.coords.longitude);
+    setZone(inside ? 'inside' : 'outside');
     const { data, error: err } = await supabase.rpc('report_location', {
-      p_lat: p.coords.latitude,
-      p_lng: p.coords.longitude,
-      p_accuracy: Math.round(p.coords.accuracy),
+      p_lat: inside ? p.coords.latitude : null,
+      p_lng: inside ? p.coords.longitude : null,
+      p_accuracy: inside ? Math.round(p.coords.accuracy) : null,
     });
     if (err) {
       setError(err.message);
@@ -102,7 +121,7 @@ export function DutyProvider({ userId, children }: { userId: string; children: R
   }, [userId]);
 
   useEffect(() => {
-    if (!onDuty) {
+    if (!onDuty || native) {
       stopWatching();
       return;
     }
@@ -118,18 +137,20 @@ export function DutyProvider({ userId, children }: { userId: string; children: R
       document.removeEventListener('visibilitychange', onVisible);
       stopWatching();
     };
-  }, [onDuty, send, startWatching, stopWatching]);
+  }, [onDuty, native, send, startWatching, stopWatching]);
 
   const start = useCallback(async () => {
     setBusy(true);
     setError(null);
     try {
       const p = await getPosition();
+      const inside = insideWorkArea(p.lat, p.lng);
+      setZone(!inWorkHours() ? 'off_hours' : inside ? 'inside' : 'outside');
       const { error: err } = await supabase.rpc('set_duty', {
         p_on: true,
-        p_lat: p.lat,
-        p_lng: p.lng,
-        p_accuracy: Math.round(p.accuracy),
+        p_lat: inside ? p.lat : null,
+        p_lng: inside ? p.lng : null,
+        p_accuracy: inside ? Math.round(p.accuracy) : null,
       });
       if (err) throw err;
       sentAt.current = Date.now();
@@ -158,6 +179,6 @@ export function DutyProvider({ userId, children }: { userId: string; children: R
   }, []);
 
   return (
-    <DutyContext.Provider value={{ onDuty, since, lastSent, busy, error, start, stop }}>{children}</DutyContext.Provider>
+    <DutyContext.Provider value={{ onDuty, since, lastSent, busy, error, zone, native, start, stop }}>{children}</DutyContext.Provider>
   );
 }

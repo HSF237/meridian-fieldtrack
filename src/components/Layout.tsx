@@ -28,7 +28,7 @@ function widthFor(path: string): string {
   if (path === '/' || path === '/leads' || path === '/meetings' || path === '/sites' || path === '/live') return 'w-wide';
   if (/^\/sites\/[^/]+$/.test(path)) return 'w-mid';
   if (/^\/(leads|meetings)\/[^/]+$/.test(path) && !path.endsWith('/new')) return 'w-wide';
-  if (path === '/feed' || path === '/notifications' || path === '/team') return 'w-mid';
+  if (path === '/feed' || path === '/notifications' || path === '/team' || path === '/nearby') return 'w-mid';
   return 'w-narrow';
 }
 
@@ -58,6 +58,15 @@ function QuickSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
             <span>
               <b>Mark a new lead</b>
               <small>Your head is alerted straight away</small>
+            </span>
+          </Link>
+          <Link to="/nearby" className="big-action" tabIndex={tab} onClick={onClose}>
+            <span className="tile brand">
+              <Icon name="map" className="h-[22px] w-[22px]" />
+            </span>
+            <span>
+              <b>Sites near me</b>
+              <small>Map of nearby sites with directions</small>
             </span>
           </Link>
           <Link to="/updates/new" className="big-action" tabIndex={tab} onClick={onClose}>
@@ -102,6 +111,7 @@ function SideNav({ path }: { path: string }) {
   const items: NavItem[] = [
     { to: '/', label: me.role === 'ceo' ? 'CEO dashboard' : manager ? 'Home' : 'Today', icon: 'home', match: (p) => p === '/' },
     { to: '/sites', label: 'Sites', icon: 'school', match: (p) => p.startsWith('/sites') || p.startsWith('/updates') },
+    { to: '/nearby', label: 'Sites near me', icon: 'map', match: (p) => p.startsWith('/nearby') },
     { to: '/leads', label: 'Leads', icon: 'list', match: (p) => p.startsWith('/leads') },
     { to: '/meetings', label: 'Meetings', icon: 'calendar', match: (p) => p.startsWith('/meetings') },
     ...(manager

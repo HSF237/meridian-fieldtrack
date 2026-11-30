@@ -73,3 +73,8 @@ export function parseLatLng(text: string): { lat: number; lng: number } | null {
   }
   return null;
 }
+
+/** Opens Google Maps with driving directions from wherever the phone is. */
+export function directionsLink(lat: number, lng: number): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
+}

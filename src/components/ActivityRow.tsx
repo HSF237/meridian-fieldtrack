@@ -20,6 +20,8 @@ const KIND_STYLE: Record<string, { icon: IconName; tone: Tone }> = {
   site_update: { icon: 'camera', tone: 'brand' },
   duty_start: { icon: 'nav', tone: 'good' },
   duty_end: { icon: 'nav', tone: 'plain' },
+  left_area: { icon: 'alert', tone: 'warn' },
+  back_in_area: { icon: 'nav', tone: 'good' },
 };
 
 function linkFor(a: Activity): string | undefined {

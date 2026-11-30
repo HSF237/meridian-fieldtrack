@@ -6,6 +6,7 @@ import { useMe } from '../auth/AuthProvider';
 import { LIVE_STALE_AFTER_MIN } from '../lib/config';
 import { ROLE_LABEL, formatTime, startOfToday, timeAgo } from '../lib/format';
 import { mapsLink } from '../lib/geo';
+import { WORK_AREA_NAME } from '../lib/workArea';
 import type { Profile, StaffLocation } from '../lib/types';
 import { teamOf, useProfiles } from '../lib/useProfiles';
 import Avatar from './Avatar';
@@ -14,18 +15,19 @@ import Icon from './Icon';
 import { rise } from './Motion';
 import { ErrorBox } from './ui';
 
-type Freshness = 'live' | 'stale' | 'off' | 'none';
+type Freshness = 'live' | 'stale' | 'outside' | 'off' | 'none';
 
-const COLORS: Record<Exclude<Freshness, 'none'>, string> = { live: '#0f9d77', stale: '#c46a05', off: '#94a3b8' };
+const COLORS: Record<Exclude<Freshness, 'none'>, string> = { live: '#0f9d77', stale: '#c46a05', outside: '#7c3aed', off: '#94a3b8' };
 
 function freshness(l: StaffLocation | undefined): Freshness {
   if (!l) return 'none';
   if (!l.on_duty) return 'off';
+  if (l.outside_area) return 'outside';
   const ageMin = (Date.now() - new Date(l.updated_at).getTime()) / 60000;
   return ageMin <= LIVE_STALE_AFTER_MIN ? 'live' : 'stale';
 }
 
-const ORDER: Record<Freshness, number> = { live: 0, stale: 1, off: 2, none: 3 };
+const ORDER: Record<Freshness, number> = { live: 0, stale: 1, outside: 2, off: 3, none: 4 };
 
 /** Extra numbers to show under each name (from the dashboard summary). */
 export type TeamStats = Record<string, { visits_today: number; leads_today: number }>;
@@ -121,7 +123,7 @@ export default function LiveTeam({ compact = false, stats }: { compact?: boolean
     };
   }, []);
 
-  const placed = useMemo(() => locs.filter((l) => l.lat != null && l.lng != null), [locs]);
+  const placed = useMemo(() => locs.filter((l) => l.lat != null && l.lng != null && !(l.on_duty && l.outside_area)), [locs]);
 
   useEffect(() => {
     const m = map.current;
@@ -194,6 +196,7 @@ export default function LiveTeam({ compact = false, stats }: { compact?: boolean
               <i style={{ background: COLORS.off }} />
               Off duty
             </span>
+            <span className="muted">Only {WORK_AREA_NAME}, Mon–Sat 9–6</span>
           </div>
         </div>
 
@@ -212,7 +215,9 @@ export default function LiveTeam({ compact = false, stats }: { compact?: boolean
               const f = freshness(l);
               const s = stats?.[p.id];
               const sub =
-                f === 'live' || f === 'stale'
+                f === 'outside'
+                  ? `On duty · outside ${WORK_AREA_NAME} since ${formatTime(l!.updated_at)}, location not shared`
+                  : f === 'live' || f === 'stale'
                   ? `On duty since ${l?.duty_started_at ? formatTime(l.duty_started_at) : '—'} · seen ${timeAgo(l!.updated_at)}`
                   : f === 'off'
                     ? `Off duty · last seen ${timeAgo(l!.updated_at)}`
@@ -233,8 +238,8 @@ export default function LiveTeam({ compact = false, stats }: { compact?: boolean
                       </span>
                     </span>
                   </button>
-                  <Chip tone={f === 'live' ? 'good' : f === 'stale' ? 'warn' : 'plain'} dot={f === 'live' || f === 'stale'}>
-                    {f === 'live' ? 'Live' : f === 'stale' ? 'Away' : f === 'off' ? 'Off' : '—'}
+                  <Chip tone={f === 'live' ? 'good' : f === 'stale' ? 'warn' : f === 'outside' ? 'hot' : 'plain'} dot={f === 'live' || f === 'stale'}>
+                    {f === 'live' ? 'Live' : f === 'stale' ? 'Away' : f === 'outside' ? 'Outside area' : f === 'off' ? 'Off' : '—'}
                   </Chip>
                   {!compact && l?.lat != null && l.lng != null && (
                     <a className="icon-btn" href={mapsLink(l.lat, l.lng)} target="_blank" rel="noreferrer" aria-label="Open in Google Maps">

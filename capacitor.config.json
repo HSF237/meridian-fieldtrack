@@ -1,0 +1,13 @@
+{
+  "appId": "com.meridian.fieldtrack",
+  "appName": "Meridian FieldTrack",
+  "webDir": "dist",
+  "server": {
+    "url": "https://meridian-fieldtrack.vercel.app",
+    "androidScheme": "https",
+    "allowNavigation": ["meridian-fieldtrack.vercel.app", "*.supabase.co"]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

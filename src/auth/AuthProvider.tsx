@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { forgetDevice } from '../lib/native';
 import type { Profile } from '../lib/types';
 
 interface AuthState {
@@ -53,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshProfile = useCallback(() => load(sessionRef.current), [load]);
   const signOut = useCallback(async () => {
+    await forgetDevice();
     await supabase.auth.signOut();
   }, []);
 

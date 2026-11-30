@@ -218,6 +218,14 @@ export default function Today() {
 
       <div className="overlap next-grid rise">
         <DutyCard style={rise(0)} />
+        <Link to="/nearby" className="card flex items-center gap-3" style={rise(0)}>
+          <Tile icon="map" tone="brand" />
+          <span className="min-w-0 flex-1">
+            <b className="block">Sites near me</b>
+            <span className="small muted">Map of the closest sites, with directions</span>
+          </span>
+          <Icon name="chevron-right" className="h-5 w-5 opacity-60" />
+        </Link>
         {next ? (
           <NextUp row={next} />
         ) : (

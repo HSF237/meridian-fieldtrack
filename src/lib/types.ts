@@ -199,5 +199,7 @@ export interface StaffLocation {
   accuracy_m: number | null;
   on_duty: boolean;
   duty_started_at: string | null;
+  /** On duty but outside the work area: no location is kept. */
+  outside_area: boolean;
   updated_at: string;
 }

@@ -26,6 +26,7 @@ import SiteDetail from './pages/SiteDetail';
 import SiteUpdateForm from './pages/SiteUpdateForm';
 import LiveMap from './pages/LiveMap';
 import SiteForm from './pages/SiteForm';
+import NearbyMap from './pages/NearbyMap';
 
 function Protected({ children }: { children: ReactNode }) {
   const { session, profile, loading, signOut } = useAuth();
@@ -100,6 +101,7 @@ export default function App() {
             <Route path="sites/:id/edit" element={<SiteForm />} />
             <Route path="updates/new" element={<SiteUpdateForm />} />
             <Route path="live" element={<LiveMap />} />
+            <Route path="nearby" element={<NearbyMap />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

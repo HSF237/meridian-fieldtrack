@@ -15,7 +15,19 @@ export interface SitePin {
 }
 
 /** Pinned sites on a map; tapping a pin's label opens the site. */
-export default function SitesMap({ pins, height }: { pins: SitePin[]; height?: number }) {
+export default function SitesMap({
+  pins,
+  height,
+  me,
+  focusNearest,
+}: {
+  pins: SitePin[];
+  height?: number;
+  /** "You are here" dot. */
+  me?: { lat: number; lng: number } | null;
+  /** Zoom to me and this many nearest pins instead of all pins. */
+  focusNearest?: number;
+}) {
   const navigate = useNavigate();
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -61,9 +73,16 @@ export default function SitesMap({ pins, height }: { pins: SitePin[]; height?: n
       box.addEventListener('click', () => navigate(`/sites/${p.id}`));
       L.marker([p.lat, p.lng], { icon: pinIcon(p.tone ?? 'brand') }).bindPopup(box).addTo(group);
     }
-    if (pins.length === 1) m.setView([pins[0].lat, pins[0].lng], 16);
-    else if (pins.length > 1) m.fitBounds(L.latLngBounds(pins.map((p) => [p.lat, p.lng] as [number, number])), { padding: [40, 40], maxZoom: 15 });
-  }, [pins, navigate]);
+    if (me) {
+      L.circleMarker([me.lat, me.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#2d5bff', fillOpacity: 1 })
+        .bindTooltip('You are here')
+        .addTo(group);
+    }
+    const focus = me && focusNearest ? pins.slice(0, focusNearest) : pins;
+    const pts = [...focus.map((p) => [p.lat, p.lng] as [number, number]), ...(me ? [[me.lat, me.lng] as [number, number]] : [])];
+    if (pts.length === 1) m.setView(pts[0], 16);
+    else if (pts.length > 1) m.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 16 });
+  }, [pins, navigate, me, focusNearest]);
 
   return <div ref={el} className="map-box" style={height ? { height } : undefined} />;
 }
