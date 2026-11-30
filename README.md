@@ -1,0 +1,41 @@
+# FieldTrack · Meridian
+
+A phone-first web app for the Meridian field team. Staff check in at schools with GPS and a photo, mark leads on the spot, and schedule meetings. The CEO and heads get live alerts and a dashboard. It runs on free plans: Supabase, Vercel and Web Push.
+
+**Live:** https://meridian-fieldtrack.vercel.app (rebuilds on every push to `main`)
+
+**Setup:** follow [docs/SETUP.md](docs/SETUP.md), starting with step 0.
+
+## What is in this first version (phase 1)
+
+- **Sign-in and roles.** Field staff, heads, the CEO and admins each see their own scope, enforced in the database.
+- **Check-in.** GPS check-in with a photo, a "within 200 m of the school" check, and duplicate-school detection.
+- **Leads.** Contact, interest (hot/warm/cold), programs, value, pipeline stage and a required next step.
+- **Live feed and alerts.** Every new lead alerts the staff member's head, and hot leads also alert the CEO. Wins go to the whole team.
+- **Meetings.** Invites with accept/decline, reminders the evening before, 1 hour before and 15 minutes before, plus a "How did it go?" prompt afterwards.
+- **Daily alerts.** A morning briefing, overdue follow-ups, staff with no visit logged by 1 pm, and a 7 pm summary for the CEO.
+- **CEO and head dashboard.** A map of today's check-ins, the pipeline by stage, and a team table.
+
+## Project layout
+
+```
+src/
+  pages/          one file per screen (CheckIn, LeadForm, Dashboard, …)
+  components/     layout, buttons, badges, school search, map
+  lib/            Supabase client, formatting, GPS, photo compression, push
+  auth/           sign-in state and the signed-in profile
+public/           service worker (push alerts), manifest, icons
+supabase/
+  migrations/     001_schema.sql (tables, access rules, triggers), 002_lock_down_functions.sql,
+                  003_jobs.sql (push + timers), 004_log_cleanup.sql (trims the jobs log)
+  functions/      push-dispatch (sends alerts), create-user (adds team members)
+scripts/          generate-keys.ps1 (push keys), make-icons.ps1 (app icons)
+```
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Runs the app at http://localhost:5173 |
+| `npm run build` | Builds the site into `dist/` (Vercel runs the type check, then this) |
+| `npm run typecheck` | Checks the TypeScript code |

@@ -1,0 +1,15 @@
+node_modules
+dist
+
+# Secrets: never commit these
+*.local
+.env
+.env.local
+keys.local.txt
+
+# Supabase CLI working files (project ref, tokens)
+supabase/.temp
+supabase/.branches
+
+npm-debug.log*
+.DS_Store
